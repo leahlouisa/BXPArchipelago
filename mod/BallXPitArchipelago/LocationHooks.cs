@@ -135,6 +135,14 @@ internal static class LocationHooks
             if (lvl == null)
                 continue;
 
+            // Only the 8 base biomes (LevelType ordinals 0..7) are part of this randomizer. A
+            // post-launch game update added DLC levels (kSewers, kAlleys, kCastle, kSpire) to
+            // LvlData whether or not the player owns that DLC; tracking them made
+            // AllLevelsComplete() permanently false, so the goal never fired. They have no
+            // "Complete Level" location either, so skip them entirely.
+            if ((int)lvl.Type < 0 || (int)lvl.Type >= LevelCount)
+                continue;
+
             var wasComplete = LastLevelComplete.TryGetValue(lvl.Type, out var prev) && prev;
             if (lvl.DidComplete && !wasComplete && !firstPass)
                 SendCheck($"Complete Level: {GameNames.LevelDisplay(lvl.Type)}");
