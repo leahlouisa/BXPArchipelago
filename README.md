@@ -119,24 +119,25 @@ Important: this expects your own legitimate copy of Ball X Pit on Steam.
 
 MelonLoader officially supports Wine/Steam Proton, and this mod has no Windows-specific code of its own - it's ordinary .NET/Harmony code, so it runs the same way under Proton as it does natively. A few extra one-time setup steps are needed first though:
 
-1. Switch to Desktop Mode and open a terminal.
-2. Install Protontricks via Flatpak (SteamOS's root filesystem is read-only, so this can't go through a normal package manager like `pacman`/AUR):
+1. **Pick Proton 10.0-4.** As of December 2026, Steam's default (Proton 11.0-3) shows only a black screen for Ball X Pit, even without any mods installed. In Steam, right-click Ball X Pit -> Properties -> Compatibility, tick "Force the use of a specific Steam Play compatibility tool", and choose Proton 10.0-4.
+2. Switch to Desktop Mode and open a terminal.
+3. Install Protontricks via Flatpak (SteamOS's root filesystem is read-only, so this can't go through a normal package manager like `pacman`/AUR):
    ```
    flatpak install flathub com.github.Matoking.protontricks
    ```
    Every `protontricks` command below needs the `flatpak run com.github.Matoking.protontricks` prefix in place of bare `protontricks`.
-3. Find Ball X Pit's AppID: `flatpak run com.github.Matoking.protontricks -s "BALL x PIT"`.
-4. Install the .NET 6.0 Desktop Runtime into the game's Proton prefix: `flatpak run com.github.Matoking.protontricks [appid] dotnetdesktop6`.
-5. In Steam, right-click Ball X Pit -> Properties -> General -> Launch Options, and set:
+4. Find Ball X Pit's AppID: `flatpak run com.github.Matoking.protontricks -s "BALL x PIT"`.
+5. Install the .NET 6.0 Desktop Runtime into the game's Proton prefix: `flatpak run com.github.Matoking.protontricks [appid] dotnetdesktop6`.
+6. In Steam, right-click Ball X Pit -> Properties -> General -> Launch Options, and set:
    ```
    WINEDLLOVERRIDES="winhttp=n,b" %command%
    ```
-6. Install MelonLoader manually rather than via its Windows installer: download the MelonLoader release zip, then right-click Ball X Pit -> Manage -> Browse local files to open the install folder directly, and extract the zip's contents (the `MelonLoader/` folder and `winhttp.dll`) straight into it.
+7. Install MelonLoader manually rather than via its Windows installer: download the MelonLoader release zip, then right-click Ball X Pit -> Manage -> Browse local files to open the install folder directly, and extract the zip's contents (the `MelonLoader/` folder and `winhttp.dll`) straight into it.
 
    **Upgrading from MelonLoader 0.7.3 or older?** Since v0.7.4, MelonLoader's proxy file is `winhttp.dll` instead of `version.dll`, so change `version=n,b` to `winhttp=n,b` in your launch options and delete the old `version.dll` from the game folder.
-7. Launch the game once to let MelonLoader finish its setup, then follow the same steps as the Windows instructions above (download `BallXPitArchipelago.zip`, place the DLLs in `Mods`/`UserLibs`).
+8. Launch the game once to let MelonLoader finish its setup, then follow the same steps as the Windows instructions above (download `BallXPitArchipelago.zip`, place the DLLs in `Mods`/`UserLibs`).
 
-If MelonLoader doesn't seem to load (no `MelonLoader/Latest.log` appears in the game folder), double-check the launch option is exact and that step 4 actually completed - those are the two most common points of failure.
+If MelonLoader doesn't seem to load (no `MelonLoader/Latest.log` appears in the game folder), double-check the launch option is exact and that step 5 actually completed - those are the two most common points of failure.
 
 If you're generating/hosting the multiworld rather than just playing in one, you'll also need `ballxpit.apworld` from the same release - drop it in Archipelago's `custom_worlds` folder before generating.
 
