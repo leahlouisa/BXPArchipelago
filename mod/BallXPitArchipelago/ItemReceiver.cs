@@ -56,6 +56,8 @@ public static class ItemReceiver
 
     internal static bool IsApplyingItem { get; private set; }
 
+    private static bool _loggedWaitingForSave;
+
     /// <summary>How many "Progressive Level Access" copies have been received so far - see LevelUnlockOrder.IsReachable.</summary>
     internal static int ProgressiveLevelAccessCount { get; private set; }
 
@@ -97,6 +99,30 @@ public static class ItemReceiver
         // where it is and let Mod.OnUpdate() retry once SaveMgr is available.
         if (SaveMgr.I == null)
             return;
+
+        // SaveMgr existing is NOT enough: it exists on the title screen, before any save slot is
+        // loaded, and MetaSaveData.I stays null until the player picks one (confirmed live
+        // 2026-12-30 with a temporary read-only probe). Applying anything before then fails inside the game.
+        //
+        // On MelonLoader 0.7.3 that failure came back to us as an exception, so TryApplyGuarded
+        // kept the item queued and retried - which is the only reason this ever worked. On 0.7.5
+        // (Il2CppInterop 1.6.0) an exception thrown inside a Harmony-PATCHED game method
+        // (GainBlueprint, UnlockChar) is caught and logged by Il2CppInterop's native->managed
+        // trampoline and the call returns normally - so the item was counted as delivered and
+        // silently lost (confirmed live: all 12 jumpstart blueprints at the title screen). So
+        // never rely on the exception: wait until a save is actually loaded.
+        if (MetaSaveData.I == null)
+        {
+            if (!_loggedWaitingForSave && _state.AppliedItemCount < items.AllItemsReceived.Count)
+            {
+                _loggedWaitingForSave = true;
+                _log.Msg("Waiting for a save slot to be loaded before applying received items.");
+            }
+
+            return;
+        }
+
+        _loggedWaitingForSave = false;
 
         var all = items.AllItemsReceived;
 
@@ -191,9 +217,9 @@ public static class ItemReceiver
         if (_state.JumpstartApplied || EconomyOptions.JumpstartResources == null)
             return;
 
-        // Same guard as the rest of Drain: SaveMgr is a scene singleton that doesn't exist yet
-        // when we first connect. Leave the flag unset and let the next tick retry.
-        if (SaveMgr.I == null)
+        // Same guards as Drain (see there): no SaveMgr yet, or no save slot loaded yet. Leave the
+        // flag unset and let the next tick retry.
+        if (SaveMgr.I == null || MetaSaveData.I == null)
             return;
 
         var granted = new List<string>();
