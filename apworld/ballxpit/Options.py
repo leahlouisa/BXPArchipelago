@@ -149,7 +149,12 @@ class EvosanityJumpstart(Toggle):
 
 
 class JumpstartGoldAmount(Range):
-    """How much Gold evosanity_jumpstart grants. Ignored unless that option is on."""
+    """
+    ONLY APPLIES IF evosanity_jumpstart IS true. On its own this option does nothing: with
+    evosanity_jumpstart false you start with no extra Gold, whatever this is set to.
+
+    How much Gold the jumpstart grants, alongside its 12 buildings.
+    """
     display_name = "Jumpstart Gold Amount"
     range_start = 0
     range_end = 99999
@@ -157,7 +162,12 @@ class JumpstartGoldAmount(Range):
 
 
 class JumpstartWoodAmount(Range):
-    """How much Wood evosanity_jumpstart grants. Ignored unless that option is on."""
+    """
+    ONLY APPLIES IF evosanity_jumpstart IS true. On its own this option does nothing: with
+    evosanity_jumpstart false you start with no extra Wood, whatever this is set to.
+
+    How much Wood the jumpstart grants, alongside its 12 buildings.
+    """
     display_name = "Jumpstart Wood Amount"
     range_start = 0
     range_end = 9999
@@ -165,7 +175,12 @@ class JumpstartWoodAmount(Range):
 
 
 class JumpstartStoneAmount(Range):
-    """How much Stone evosanity_jumpstart grants. Ignored unless that option is on."""
+    """
+    ONLY APPLIES IF evosanity_jumpstart IS true. On its own this option does nothing: with
+    evosanity_jumpstart false you start with no extra Stone, whatever this is set to.
+
+    How much Stone the jumpstart grants, alongside its 12 buildings.
+    """
     display_name = "Jumpstart Stone Amount"
     range_start = 0
     range_end = 9999
@@ -173,7 +188,12 @@ class JumpstartStoneAmount(Range):
 
 
 class JumpstartWheatAmount(Range):
-    """How much Wheat evosanity_jumpstart grants. Ignored unless that option is on."""
+    """
+    ONLY APPLIES IF evosanity_jumpstart IS true. On its own this option does nothing: with
+    evosanity_jumpstart false you start with no extra Wheat, whatever this is set to.
+
+    How much Wheat the jumpstart grants, alongside its 12 buildings.
+    """
     display_name = "Jumpstart Wheat Amount"
     range_start = 0
     range_end = 9999

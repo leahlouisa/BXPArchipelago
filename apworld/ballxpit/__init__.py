@@ -1,3 +1,5 @@
+import logging
+
 from BaseClasses import ItemClassification, Tutorial
 from worlds.AutoWorld import WebWorld, World
 
@@ -81,6 +83,34 @@ class BallXPitWorld(World):
         )
         for name in sorted(self.precollected_blueprint_names):
             self.multiworld.push_precollected(self.create_item(name))
+
+        self._warn_on_ignored_jumpstart_amounts()
+
+    def _warn_on_ignored_jumpstart_amounts(self) -> None:
+        # The jumpstart_*_amount options do nothing unless evosanity_jumpstart is on (see
+        # fill_slot_data), but they appear in every template yaml with nonzero defaults, so it's
+        # easy to set one and assume it applies by itself - a real player report did exactly
+        # this. Only amounts CHANGED from their defaults count: warning about the untouched
+        # defaults would fire for nearly every seed with the jumpstart off.
+        if self.options.evosanity_jumpstart:
+            return
+
+        changed = [
+            f"{key}: {option.value}"
+            for key, option in (
+                ("jumpstart_gold_amount", self.options.jumpstart_gold_amount),
+                ("jumpstart_wood_amount", self.options.jumpstart_wood_amount),
+                ("jumpstart_stone_amount", self.options.jumpstart_stone_amount),
+                ("jumpstart_wheat_amount", self.options.jumpstart_wheat_amount),
+            )
+            if option.value != type(option).default
+        ]
+        if changed:
+            logging.warning(
+                f"Ball x Pit: player {self.player_name} set {', '.join(changed)}, but "
+                f"evosanity_jumpstart is false, so these amounts are IGNORED and no starting "
+                f"resources will be granted. Set evosanity_jumpstart: true to use them."
+            )
 
     def create_regions(self) -> None:
         create_regions(self)
