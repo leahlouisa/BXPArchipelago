@@ -245,6 +245,12 @@ internal static class CrystalCounter
 
             gem.gameObject.SetActive(true);
 
+            // A hidden counter doesn't follow resource changes: confirmed live 2026-12-31, starting
+            // crystals granted while it was hidden left it showing the old 54 until the next change
+            // (then it jumped by +600 at once). Run vanilla's own change handler now, the same path a
+            // real change takes, so it catches up (with vanilla's "+N" pop if anything arrived).
+            gem.OnResourceChanged();
+
             var backing = ui.XfmResourceBacking;
             if (backing != null && texts.Length >= 2 && !UnityEngine.Mathf.Approximately(backing.sizeDelta.y, _lengthenedTo))
                 Lengthen(backing, texts[0].GetComponent<UnityEngine.RectTransform>(), texts[1].GetComponent<UnityEngine.RectTransform>());
