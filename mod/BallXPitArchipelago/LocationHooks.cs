@@ -70,6 +70,7 @@ internal static class LocationHooks
 
     private static readonly Dictionary<LevelType, bool> LastLevelComplete = new();
     private static bool _establishedLevelBaseline;
+    private static IntPtr _baselineSave;
     private static bool _goalReported;
     private static bool _reportedEvosanityGoalPending;
 
@@ -126,8 +127,18 @@ internal static class LocationHooks
     /// <summary>Call periodically from Mod.OnUpdate() once SaveMgr/MetaSaveData exist.</summary>
     internal static void PollForChanges()
     {
-        if (Log == null || ApConnection.Session == null || SaveMgr.I == null || MetaSaveData.I == null)
+        if (Log == null || ApConnection.Session == null || !SaveState.IsSaveLoaded())
             return;
+
+        // A different save than the one the baseline came from (the player went back to the title
+        // and picked another slot): start a fresh baseline, or every level that save already had
+        // complete would look newly completed and send a false check.
+        if (MetaSaveData.I.Pointer != _baselineSave)
+        {
+            _baselineSave = MetaSaveData.I.Pointer;
+            _establishedLevelBaseline = false;
+            LastLevelComplete.Clear();
+        }
 
         var lvlData = MetaSaveData.I.LvlData;
         if (lvlData == null)

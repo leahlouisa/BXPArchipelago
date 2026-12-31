@@ -111,8 +111,10 @@ public static class ItemReceiver
         // (GainBlueprint, UnlockChar) is caught and logged by Il2CppInterop's native->managed
         // trampoline and the call returns normally - so the item was counted as delivered and
         // silently lost (confirmed live: all 12 jumpstart blueprints at the title screen). So
-        // never rely on the exception: wait until a save is actually loaded.
-        if (MetaSaveData.I == null)
+        // never rely on the exception: wait until a save is actually loaded. And MetaSaveData.I
+        // being set isn't proof of that either - it survives a return to the title screen (see
+        // SaveState).
+        if (!SaveState.IsSaveLoaded())
         {
             if (!_loggedWaitingForSave && _state.AppliedItemCount < items.AllItemsReceived.Count)
             {
@@ -250,8 +252,8 @@ public static class ItemReceiver
     /// </summary>
     private static bool TryGrantResources(Dictionary<string, int> resources, string logTag, string toastPrefix)
     {
-        // Same guards as Drain (see there): no SaveMgr yet, or no save slot loaded yet.
-        if (SaveMgr.I == null || MetaSaveData.I == null)
+        // Same guard as Drain (see there and SaveState): no save slot genuinely loaded yet.
+        if (!SaveState.IsSaveLoaded())
             return false;
 
         var granted = new List<string>();
