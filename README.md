@@ -119,7 +119,7 @@ Important: this expects your own legitimate copy of Ball X Pit on Steam.
 
 MelonLoader officially supports Wine/Steam Proton, and this mod has no Windows-specific code of its own - it's ordinary .NET/Harmony code, so it runs the same way under Proton as it does natively. A few extra one-time setup steps are needed first though:
 
-1. **Pick Proton 10.0-4.** As of December 2026, Steam's default (Proton 11.0-3) shows only a black screen for Ball X Pit, even without any mods installed. In Steam, right-click Ball X Pit -> Properties -> Compatibility, tick "Force the use of a specific Steam Play compatibility tool", and choose Proton 10.0-4.
+1. **Pick Proton 10.0-4.** As of December 2026, Steam's default (Proton 11.0-3) shows only a black screen for Ball X Pit, even without any mods installed. In Steam, right-click Ball X Pit -> Properties -> Compatibility, for "Select compatibility tool" choose Proton 10.0-4.
 2. Switch to Desktop Mode and open a terminal.
 3. Install Protontricks via Flatpak (SteamOS's root filesystem is read-only, so this can't go through a normal package manager like `pacman`/AUR):
    ```
