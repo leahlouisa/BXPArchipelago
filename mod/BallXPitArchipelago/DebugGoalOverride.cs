@@ -95,7 +95,7 @@ internal static class DebugGoalOverride
     private static void LogDryRun()
     {
         var log = LocationHooks.Log;
-        var goal = EvosanityOptions.GoalIsEvosanity ? "evosanity" : "all_biomes";
+        var goal = EvosanityOptions.GoalName;
         var met = LocationHooks.IsGoalMet(out var reason);
 
         log?.Msg(

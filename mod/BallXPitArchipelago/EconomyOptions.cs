@@ -42,6 +42,9 @@ internal static class EconomyOptions
     internal static int WheatFillerAmount { get; private set; } = DefaultWoodStoneWheatFillerAmount;
     internal static int GoldFillerAmount { get; private set; } = DefaultGoldFillerAmount;
 
+    /// <summary>Ballbylon Rise crystals (ResourceType.kGem) per "Crystal" item - Options.py filler_crystal_amount.</summary>
+    internal static int CrystalFillerAmount { get; private set; } = DefaultWoodStoneWheatFillerAmount;
+
     /// <summary>Applied once to every BuildingInfo.BuildCost - see ApplyBuildingCostScaling.</summary>
     internal static int BuildingCostPercent { get; private set; } = DefaultCostPercent;
 
@@ -64,6 +67,13 @@ internal static class EconomyOptions
     /// </summary>
     internal static Dictionary<string, int> JumpstartResources { get; private set; }
 
+    /// <summary>
+    /// The standalone starting_gold/wood/stone/wheat/crystals options ("Gold"/.../"Crystal" ->
+    /// amount, zeros dropped), or null when all are zero or the seed predates them. Granted once
+    /// per seed on top of JumpstartResources, tracked in ApState.StartingResourcesApplied.
+    /// </summary>
+    internal static Dictionary<string, int> StartingResources { get; private set; }
+
     internal static void ApplyFromSlotData(Dictionary<string, object> slotData)
     {
         if (slotData == null)
@@ -75,6 +85,7 @@ internal static class EconomyOptions
             StoneFillerAmount = ReadInt(amounts, "Stone", DefaultWoodStoneWheatFillerAmount);
             WheatFillerAmount = ReadInt(amounts, "Wheat", DefaultWoodStoneWheatFillerAmount);
             GoldFillerAmount = ReadInt(amounts, "Gold", DefaultGoldFillerAmount);
+            CrystalFillerAmount = ReadInt(amounts, "Crystal", DefaultWoodStoneWheatFillerAmount);
         }
 
         BuildingCostPercent = ReadInt(slotData, "building_cost_percent", DefaultCostPercent);
@@ -98,14 +109,27 @@ internal static class EconomyOptions
                 JumpstartResources = parsed;
         }
 
+        StartingResources = null;
+        if (slotData.TryGetValue("starting_resources", out var rawStarting) && rawStarting is JObject starting)
+        {
+            var parsed = new Dictionary<string, int>();
+            foreach (var name in new[] { "Gold", "Wood", "Stone", "Wheat", "Crystal" })
+            {
+                var amount = ReadInt(starting, name, 0);
+                if (amount > 0)
+                    parsed[name] = amount;
+            }
+
+            if (parsed.Count > 0)
+                StartingResources = parsed;
+        }
+
         LocationHooks.Log?.Msg(
             $"[EconomyOptions] filler amounts: Wood={WoodFillerAmount}, Stone={StoneFillerAmount}, " +
-            $"Wheat={WheatFillerAmount}, Gold={GoldFillerAmount} (bundle x{FillerBundleMultiplier}); " +
+            $"Wheat={WheatFillerAmount}, Gold={GoldFillerAmount}, Crystal={CrystalFillerAmount} (bundle x{FillerBundleMultiplier}); " +
             $"building_cost_percent={BuildingCostPercent}, " +
             $"land_expansion_cost_percent={LandExpansionCostPercent}; jumpstart_resources=" +
-            (JumpstartResources == null
-                ? "off"
-                : string.Join(", ", JumpstartResources.Select(kv => $"{kv.Value} {kv.Key}"))));
+            Describe(JumpstartResources) + "; starting_resources=" + Describe(StartingResources));
     }
 
     /// <summary>
@@ -189,6 +213,22 @@ internal static class EconomyOptions
             $"[EconomyOptions] Rewrote BuildCost in place for {count} buildings to " +
             $"{BuildingCostPercent}% of vanilla.");
     }
+
+    private static string Describe(Dictionary<string, int> resources) =>
+        resources == null ? "none" : string.Join(", ", resources.Select(kv => $"{kv.Value} {kv.Key}"));
+
+    /// <summary>A slot data resource name ("Gold", "Crystal", ...) as the game's ResourceType, or null if unknown.</summary>
+    internal static ResourceType? ResourceTypeFor(string name) => name switch
+    {
+        "Wood" => ResourceType.kWood,
+        "Stone" => ResourceType.kStone,
+        "Wheat" => ResourceType.kWheat,
+        "Gold" => ResourceType.kGold,
+        // Ballbylon Rise crystals. ResourceType.kGem is otherwise unused by the base game; confirmed
+        // against the game's own crystal count (2026-12-30).
+        "Crystal" => ResourceType.kGem,
+        _ => null,
+    };
 
     private static int ReadInt(JObject obj, string key, int fallback)
     {

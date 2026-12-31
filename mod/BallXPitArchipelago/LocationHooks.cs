@@ -51,8 +51,20 @@ internal static class LocationHooks
     /// </summary>
     internal const int LandExpansionCount = 24;
 
-    /// <summary>Number of real biomes - matches shared/game_data.json's "levels" entries.</summary>
+    /// <summary>The 8 base-game biomes - LevelType ordinals 0..7.</summary>
     internal const int LevelCount = 8;
+
+    /// <summary>The 8 biomes plus the Ballbylon Rise DLC's 4 levels (LevelType ordinals 8..11).</summary>
+    internal const int LevelCountWithDlc = 12;
+
+    /// <summary>Must match the apworld's Locations.py DLC_ELEVATOR_UPGRADE_COUNT.</summary>
+    internal const int DlcElevatorUpgradeCount = 3;
+
+    /// <summary>How many levels the goal needs beaten: all 12 for a DLC goal, otherwise the 8 biomes.</summary>
+    internal static int RequiredLevelCount => EvosanityOptions.GoalIncludesDlc ? LevelCountWithDlc : LevelCount;
+
+    /// <summary>Whether this level counts toward the goal - DLC levels only for a DLC goal.</summary>
+    private static bool IsRequiredLevel(LevelType lt) => EvosanityOptions.GoalIncludesDlc || !DlcContent.IsDlc(lt);
 
     internal static MelonLogger.Instance Log;
 
@@ -135,12 +147,15 @@ internal static class LocationHooks
             if (lvl == null)
                 continue;
 
-            // Only the 8 base biomes (LevelType ordinals 0..7) are part of this randomizer. A
-            // post-launch game update added DLC levels (kSewers, kAlleys, kCastle, kSpire) to
-            // LvlData whether or not the player owns that DLC; tracking them made
-            // AllLevelsComplete() permanently false, so the goal never fired. They have no
-            // "Complete Level" location either, so skip them entirely.
-            if ((int)lvl.Type < 0 || (int)lvl.Type >= LevelCount)
+            // The Ballbylon Rise update added the DLC levels (kSewers, kAlleys, kCastle, kSpire) to
+            // LvlData whether or not the player owns the DLC. In a seed without the DLC they have no
+            // "Complete Level" location, so skip them (v0.3.2: tracking them anyway made
+            // AllLevelsComplete() permanently false, so the goal never fired). In a DLC seed their
+            // locations always exist - excluded with a base goal - so they're tracked, and
+            // IsRequiredLevel decides whether they count toward the goal.
+            if ((int)lvl.Type < 0 || (int)lvl.Type >= LevelCountWithDlc)
+                continue;
+            if (DlcContent.LeaveVanilla(lvl.Type))
                 continue;
 
             var wasComplete = LastLevelComplete.TryGetValue(lvl.Type, out var prev) && prev;
@@ -200,9 +215,7 @@ internal static class LocationHooks
         // _goalReported already guards against ever calling it twice.
         var session = ApConnection.Session;
         System.Threading.Tasks.Task.Run(() => session.SetGoalAchieved());
-        Log?.Msg(EvosanityOptions.GoalIsEvosanity
-            ? $"All 8 biomes complete and all {GameNames.EvolvedBalls.Count} evolved balls discovered - reported goal achieved to Archipelago."
-            : "All levels complete - reported goal achieved to Archipelago.");
+        Log?.Msg($"Goal {EvosanityOptions.GoalName} met ({reason}) - reported goal achieved to Archipelago.");
     }
 
     /// <summary>
@@ -215,37 +228,39 @@ internal static class LocationHooks
     /// </summary>
     internal static bool IsGoalMet(out string reason)
     {
+        var required = RequiredLevelCount;
         if (!AllLevelsComplete())
         {
             var done = 0;
-            foreach (var complete in LastLevelComplete.Values)
+            foreach (var pair in LastLevelComplete)
             {
-                if (complete)
+                if (pair.Value && IsRequiredLevel(pair.Key))
                     done++;
             }
 
-            reason = $"{done}/{LevelCount} biomes complete";
+            reason = $"{done}/{required} levels complete";
             return false;
         }
 
+        var balls = EvosanityOptions.RequiredEvolvedBallCount;
         if (EvosanityOptions.GoalIsEvosanity && !BallDiscoveryTracker.AllEvolvedBallsDiscovered())
         {
             var found = BallDiscoveryTracker.EvolvedBallsDiscovered();
             reason =
-                $"all {LevelCount} biomes complete, but goal=evosanity also needs every evolved " +
-                $"ball: {found}/{GameNames.EvolvedBalls.Count} discovered so far. Keep going!";
+                $"all {required} levels complete, but goal={EvosanityOptions.GoalName} also needs every evolved " +
+                $"ball: {found}/{balls} discovered so far. Keep going!";
             return false;
         }
 
         reason = EvosanityOptions.GoalIsEvosanity
-            ? $"all {LevelCount} biomes complete and all {GameNames.EvolvedBalls.Count} evolved balls discovered"
-            : $"all {LevelCount} biomes complete";
+            ? $"all {required} levels complete and all {balls} evolved balls discovered"
+            : $"all {required} levels complete";
         return true;
     }
 
     /// <summary>
-    /// Whether every biome has been genuinely beaten in-game. The baseline pass has to have seen
-    /// all of them at least once (LastLevelComplete is populated lazily from MetaSaveData), so a
+    /// Whether every level the goal requires has been genuinely beaten in-game (the 8 biomes, plus
+    /// the 4 DLC levels for a DLC goal). The baseline pass has to have seen all of them at least once (LastLevelComplete is populated lazily from MetaSaveData), so a
     /// short dictionary means "don't know yet", not "not complete".
     /// </summary>
     private static bool AllLevelsComplete()
@@ -255,16 +270,17 @@ internal static class LocationHooks
             return true;
 #endif
 
-        if (LastLevelComplete.Count < LevelCount)
-            return false;
-
-        foreach (var complete in LastLevelComplete.Values)
+        var seen = 0;
+        foreach (var pair in LastLevelComplete)
         {
-            if (!complete)
+            if (!IsRequiredLevel(pair.Key))
+                continue;
+            if (!pair.Value)
                 return false;
+            seen++;
         }
 
-        return true;
+        return seen >= RequiredLevelCount;
     }
 }
 
@@ -318,6 +334,10 @@ internal static class SuppressibleBuildingTypes
         BuildingType.kGraveyardIdol, BuildingType.kBattlefieldIdol, BuildingType.kSavannaIdol,
         BuildingType.kHellIdol, BuildingType.kHeavenIdol, BuildingType.kShroomIdol,
         BuildingType.kDesertIdol,
+        // Ballbylon Rise. Only reached in a DLC seed - GainBlueprintLocationPatch leaves DLC
+        // buildings to vanilla otherwise.
+        BuildingType.kSewersIdol, BuildingType.kAlleysIdol, BuildingType.kCastleIdol,
+        BuildingType.kSpireIdol,
     };
 
     internal static bool Contains(BuildingType bt) =>
@@ -353,9 +373,8 @@ internal static class GainBlueprintLocationPatch
         if (ApConnection.Session == null || ItemReceiver.IsApplyingItem)
             return true;
 
-        // A Ballbylon Rise building in a seed without the DLC: vanilla grants it. (Already true
-        // today only because GameNames predates the DLC and doesn't list these - this makes it
-        // explicit, so it stays true once GameNames does.)
+        // A Ballbylon Rise building in a seed without the DLC: vanilla grants it. GameNames lists
+        // the DLC buildings, so without this they'd be intercepted below.
         if (DlcContent.LeaveVanilla(bt))
             return true;
 
@@ -546,12 +565,25 @@ internal static class RunElevatorUpgradeLocationPatch
         if (ApConnection.Session == null)
             return;
 
-        // The Ballbylon Rise DLC elevator runs through the same method. It used to fall through to
-        // the base ElevatorLvl below and re-send an already-sent base check. DLC elevator checks
-        // are their own locations ("DLC Elevator Upgrade #n"), handled separately once the mod
-        // supports the DLC; until then a DLC upgrade sends nothing.
+        // The Ballbylon Rise DLC elevator runs through the same method, with its own level
+        // counter. Before this was split out it fell through to the base ElevatorLvl below and
+        // re-sent an already-sent base check. In a seed without the DLC there's no location.
         if (isDLC)
+        {
+            if (!DlcContent.InSeed)
+                return;
+
+            var d = MetaSaveData.I?.ElevatorDLCLvl ?? 0;
+            if (d < 1 || d > LocationHooks.DlcElevatorUpgradeCount)
+            {
+                LocationHooks.Log?.Warning(
+                    $"BaseMgr.RunElevatorUpgrade(isDLC) fired but ElevatorDLCLvl={d} is outside the expected 1..{LocationHooks.DlcElevatorUpgradeCount} range - no matching location, skipping.");
+                return;
+            }
+
+            LocationHooks.SendCheck($"DLC Elevator Upgrade #{d}");
             return;
+        }
 
         var n = MetaSaveData.I?.ElevatorLvl ?? 0;
         if (n < 1 || n > LocationHooks.ElevatorUpgradeCount)

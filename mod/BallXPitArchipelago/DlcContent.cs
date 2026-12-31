@@ -1,4 +1,6 @@
+using HarmonyLib;
 using Il2Cpp;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
 namespace BallXPitArchipelago;
 
@@ -21,6 +23,8 @@ internal static class DlcContent
     /// <summary>The seed's ballbylon_rise option. False when unknown - an older apworld has no key.</summary>
     internal static bool InSeed { get; private set; }
 
+    private static bool _ownershipChecked;
+
     private static HashSet<CharType> _dlcChars;
     private static HashSet<BuildingType> _dlcBuildings;
 
@@ -35,6 +39,48 @@ internal static class DlcContent
             catch (Exception e) { LocationHooks.Log?.Warning($"[DlcContent] unreadable ballbylon_rise '{raw}': {e.Message}"); }
         }
         LocationHooks.Log?.Msg($"[DlcContent] ballbylon_rise={InSeed}");
+        _ownershipChecked = false;
+    }
+
+    /// <summary>
+    /// Whether this copy of the game owns (and has enabled) Ballbylon Rise - vanilla's own
+    /// PlatformDLCMgr answer, the one thing that differs between owner and non-owner games
+    /// (DebugDlcDump). False if it can't be read.
+    /// </summary>
+    internal static bool OwnsDlc()
+    {
+        try
+        {
+            return Il2CppToybox.Port.PlatformDLCMgr.OwnsDLC(DLCId.kBallbylonRise);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Call from Mod.OnUpdate while connected. Once per connection: a seed generated with
+    /// ballbylon_rise on, played on a game without the DLC, can't be completed - the DLC's items
+    /// and checks are part of it - so say so loudly rather than letting it fail quietly later.
+    /// </summary>
+    internal static void CheckOwnershipOnce()
+    {
+        if (_ownershipChecked || !InSeed)
+            return;
+        _ownershipChecked = true;
+
+        if (OwnsDlc())
+        {
+            LocationHooks.Log?.Msg("[DlcContent] This seed includes Ballbylon Rise, and the game owns it.");
+            return;
+        }
+
+        LocationHooks.Log?.Error(
+            "[DlcContent] This seed was generated with ballbylon_rise: true, but this game doesn't have the " +
+            "Ballbylon Rise DLC (not owned, or disabled in Steam). Its DLC checks can't be reached - enable " +
+            "the DLC, or regenerate with ballbylon_rise: false.");
+        ApGui.ShowToast("WARNING: this seed needs the Ballbylon Rise DLC, which this game doesn't have enabled!");
     }
 
     internal static bool IsDlc(CharType ct)
@@ -98,5 +144,158 @@ internal static class DlcContent
         _dlcChars = chars;
         _dlcBuildings = buildings;
         LocationHooks.Log?.Msg($"[DlcContent] {chars.Count} DLC characters, {buildings.Count} DLC buildings in this game's data.");
+    }
+}
+
+/// <summary>
+/// Opens the Ballbylon Rise DLC on the 8th "Progressive Level Access" copy instead of vanilla's
+/// "beat the Vast Void with 8 different characters" chant - Leah's design: Sewers is the 9th level
+/// in the unlock order (Rules.py's DLC_LEVEL_UNLOCK_ORDER), never reachable on its own. Within the
+/// DLC, each level's tile is then gated per level by LevelSelectItemInit(Locked)Patch, exactly like
+/// the base biomes.
+///
+/// DLCUtl.CanAccessDLC is vanilla's own "may this save use the DLC" answer: false for a non-owner,
+/// and for an owner it reads the loaded save (it throws with no save loaded, confirmed by
+/// DebugDlcDump). Overriding it in both directions keeps AP authoritative: a save that already did
+/// the chant still can't reach the DLC early, and one that never did gets in on time.
+///
+/// A Prefix that skips the original rather than a Postfix, because the original throws when
+/// MetaSaveData isn't loaded, and a Postfix would never see that call.
+/// </summary>
+[HarmonyPatch(typeof(DLCUtl), nameof(DLCUtl.CanAccessDLC))]
+internal static class CanAccessDlcPatch
+{
+    private static bool? _lastAnswer;
+
+    private static bool Prefix(ref bool __result)
+    {
+        if (ApConnection.Session == null || !DlcContent.InSeed || MetaSaveData.I == null || !DlcContent.OwnsDlc())
+            return true;
+
+        var open = LevelUnlockOrder.IsReachable(LevelType.kSewers);
+        if (_lastAnswer != open)
+        {
+            _lastAnswer = open;
+            LocationHooks.Log?.Msg(
+                $"[DlcContent] CanAccessDLC -> {open} (Progressive Level Access: {ItemReceiver.ProgressiveLevelAccessCount}; " +
+                "the DLC opens at the copy that unlocks Flooded Sewers).");
+        }
+
+        __result = open;
+        return false;
+    }
+}
+
+/// <summary>
+/// Shows the base HUD's crystal counter in a DLC seed before the save has reached the DLC. Vanilla
+/// hides it until then, but crystals are stored and spendable all along (confirmed 2026-12-30), and
+/// a DLC seed hands them out early as filler and starting resources - so without this a player
+/// receives crystals they can't see.
+///
+/// The recipe was worked out live with DebugDlcDump's F1-F4 experiments (see project notes):
+///   1. Switch on the BaseUI.TxtResources entry whose TgtType is kGem. Don't call
+///      RefreshDLCResourceRect afterwards - that re-applies vanilla's hide rule.
+///   2. The black backing (XfmResourceBacking) is rotated 270 degrees, so its on-screen length is
+///      its local sizeDelta.y. Lengthen that by one counter's spacing, measured in world units and
+///      converted with the backing's own world-length-per-unit, then shift it so its on-screen
+///      right edge stays put.
+///   3. Grow its same-sized children (the "BorderResources" frame) by the same amount, or the black
+///      runs past the ornament.
+///
+/// BaseUI is rebuilt with each base scene, so this re-checks every tick. It never touches a
+/// counter vanilla is already showing, and remembers the backing length it set, so it only
+/// lengthens again if vanilla has reset it. HUD only - no save data.
+/// </summary>
+internal static class CrystalCounter
+{
+    private static IntPtr _uiSeen;
+    private static float _lengthenedTo = float.NaN;
+    private static bool _loggedFailure;
+
+    internal static void Tick()
+    {
+        if (ApConnection.Session == null || !DlcContent.InSeed || !DlcContent.OwnsDlc())
+            return;
+
+        var ui = BaseUI.I;
+        if (ui == null)
+            return;
+
+        try
+        {
+            if (ui.Pointer != _uiSeen)
+            {
+                _uiSeen = ui.Pointer;
+                _lengthenedTo = float.NaN;
+            }
+
+            var texts = ui.TxtResources;
+            if (texts == null)
+                return;
+
+            ResourceText gem = null;
+            foreach (var t in texts)
+            {
+                if (t != null && t.TgtType == ResourceType.kGem)
+                    gem = t;
+            }
+
+            if (gem == null || gem.gameObject.activeSelf)
+                return;
+
+            gem.gameObject.SetActive(true);
+
+            var backing = ui.XfmResourceBacking;
+            if (backing != null && texts.Length >= 2 && !UnityEngine.Mathf.Approximately(backing.sizeDelta.y, _lengthenedTo))
+                Lengthen(backing, texts[0].GetComponent<UnityEngine.RectTransform>(), texts[1].GetComponent<UnityEngine.RectTransform>());
+
+            LocationHooks.Log?.Msg("[CrystalCounter] Showing the crystal counter (hidden by vanilla until the save reaches the DLC).");
+        }
+        catch (Exception e)
+        {
+            if (!_loggedFailure)
+            {
+                _loggedFailure = true;
+                LocationHooks.Log?.Warning($"[CrystalCounter] Couldn't show the crystal counter: {e.Message}");
+            }
+        }
+    }
+
+    private static void Lengthen(UnityEngine.RectTransform backing, UnityEngine.RectTransform first, UnityEngine.RectTransform second)
+    {
+        var worldSpacing = UnityEngine.Mathf.Abs(second.position.x - first.position.x);
+        var before = WorldBounds(backing);
+        var worldPerUnit = (before.maxX - before.minX) / backing.rect.height;
+        if (worldSpacing <= 0f || worldPerUnit <= 0f)
+            return;
+
+        var addUnits = worldSpacing / worldPerUnit;
+        var size = backing.sizeDelta;
+        backing.sizeDelta = new UnityEngine.Vector2(size.x, size.y + addUnits);
+
+        for (var i = 0; i < backing.childCount; i++)
+        {
+            var child = backing.GetChild(i).TryCast<UnityEngine.RectTransform>();
+            if (child == null || UnityEngine.Mathf.Abs(child.sizeDelta.y - size.y) > 0.01f)
+                continue;
+            child.sizeDelta = new UnityEngine.Vector2(child.sizeDelta.x, child.sizeDelta.y + addUnits);
+        }
+
+        var after = WorldBounds(backing);
+        backing.position += new UnityEngine.Vector3(before.maxX - after.maxX, 0f, 0f);
+        _lengthenedTo = backing.sizeDelta.y;
+    }
+
+    private static (float minX, float maxX) WorldBounds(UnityEngine.RectTransform rt)
+    {
+        var corners = new Il2CppStructArray<UnityEngine.Vector3>(4);
+        rt.GetWorldCorners(corners);
+        float minX = float.MaxValue, maxX = float.MinValue;
+        for (var i = 0; i < 4; i++)
+        {
+            minX = UnityEngine.Mathf.Min(minX, corners[i].x);
+            maxX = UnityEngine.Mathf.Max(maxX, corners[i].x);
+        }
+        return (minX, maxX);
     }
 }

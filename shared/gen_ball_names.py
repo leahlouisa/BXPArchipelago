@@ -35,7 +35,8 @@ HEADER = '''// AUTO-GENERATED from shared/game_data.json by shared/gen_ball_name
 // EvolvedBalls is vanilla's own UpgradeInfo.IsMerged() for each ball, not a guess: the 69
 // evolved balls are the ones you construct by merging, the other 21 are base balls offered
 // directly at level-up. BallHooks uses the split to pick each ball's location name prefix and
-// to decide what the evosanity goal requires.
+// to decide what the evosanity goal requires. The Ballbylon Rise DLC's 24 balls (20 evolved, 4
+// base) are kept in separate Dlc* sets: they only count when the seed's goal includes the DLC.
 using Il2Cpp;
 
 namespace BallXPitArchipelago;
@@ -45,44 +46,55 @@ internal static partial class GameNames
 '''
 
 
+def emit_set(out, prop, entries, summary):
+    out.append(f"    /// <summary>{summary}</summary>\n")
+    out.append(f"    internal static readonly System.Collections.Generic.HashSet<HeroType> {prop} = new()\n    {{\n")
+    for b in entries:
+        out.append(f"        HeroType.{b['enum']},\n")
+    out.append("    };\n")
+
+
 def main() -> None:
     with open(SRC, encoding="utf-8") as fh:
         balls = json.load(fh)["balls"]
 
-    evolved = [b for b in balls if b["merged"]]
-    base = [b for b in balls if not b["merged"]]
+    base_game = [b for b in balls if not b.get("dlc")]
+    dlc = [b for b in balls if b.get("dlc")]
+    evolved = [b for b in base_game if b["merged"]]
+    base = [b for b in base_game if not b["merged"]]
+    dlc_evolved = [b for b in dlc if b["merged"]]
+    dlc_base = [b for b in dlc if not b["merged"]]
 
     out = [HEADER]
-    out.append(f"    /// <summary>All {len(balls)} balls: HeroType -> real in-game display name.</summary>\n")
+    out.append(f"    /// <summary>All {len(balls)} balls, Ballbylon Rise DLC included: HeroType -> real in-game display name.</summary>\n")
     out.append("    internal static readonly System.Collections.Generic.Dictionary<HeroType, string> BallNames = new()\n    {\n")
     for b in balls:
         out.append(f'        {{ HeroType.{b["enum"]}, "{b["display"]}" }},\n')
     out.append("    };\n\n")
 
-    out.append(
-        f"    /// <summary>The {len(evolved)} evolved (merged) balls - what evosanity's "
-        f"\"Evolve: X\" locations and the evosanity goal cover.</summary>\n"
-    )
-    out.append("    internal static readonly System.Collections.Generic.HashSet<HeroType> EvolvedBalls = new()\n    {\n")
-    for b in evolved:
-        out.append(f"        HeroType.{b['enum']},\n")
-    out.append("    };\n\n")
-
-    out.append(
-        f"    /// <summary>The {len(base)} base balls - evosanity's \"Discover Ball: X\" "
-        "locations, only used when evosanity is set to all_balls.</summary>\n"
-    )
-    out.append("    internal static readonly System.Collections.Generic.HashSet<HeroType> BaseBalls = new()\n    {\n")
-    for b in base:
-        out.append(f"        HeroType.{b['enum']},\n")
-    out.append("    };\n}\n")
+    emit_set(out, "EvolvedBalls", evolved,
+             f"The {len(evolved)} base-game evolved (merged) balls - what evosanity's \"Evolve: X\" "
+             "locations and the evosanity goal cover.")
+    out.append("\n")
+    emit_set(out, "BaseBalls", base,
+             f"The {len(base)} base-game base balls - evosanity's \"Discover Ball: X\" locations, "
+             "only used when evosanity is set to all_balls.")
+    out.append("\n")
+    emit_set(out, "DlcEvolvedBalls", dlc_evolved,
+             f"The {len(dlc_evolved)} Ballbylon Rise evolved balls - checks only when the goal includes "
+             "the DLC, and required by evosanity_with_dlc.")
+    out.append("\n")
+    emit_set(out, "DlcBaseBalls", dlc_base,
+             f"The {len(dlc_base)} Ballbylon Rise base balls - checks only when the goal includes the "
+             "DLC and evosanity is all_balls.")
+    out.append("}\n")
 
     with open(DEST, "w", encoding="utf-8", newline="\r\n") as fh:
         fh.write("".join(out))
 
     print(f"Wrote {DEST}")
-    print(f"  {len(balls)} balls ({len(base)} base, {len(evolved)} evolved)")
-
+    print(f"  {len(balls)} balls: base game {len(base)} base + {len(evolved)} evolved, "
+          f"DLC {len(dlc_base)} base + {len(dlc_evolved)} evolved")
 
 if __name__ == "__main__":
     main()

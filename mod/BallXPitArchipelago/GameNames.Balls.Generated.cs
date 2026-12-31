@@ -11,14 +11,15 @@
 // EvolvedBalls is vanilla's own UpgradeInfo.IsMerged() for each ball, not a guess: the 69
 // evolved balls are the ones you construct by merging, the other 21 are base balls offered
 // directly at level-up. BallHooks uses the split to pick each ball's location name prefix and
-// to decide what the evosanity goal requires.
+// to decide what the evosanity goal requires. The Ballbylon Rise DLC's 24 balls (20 evolved, 4
+// base) are kept in separate Dlc* sets: they only count when the seed's goal includes the DLC.
 using Il2Cpp;
 
 namespace BallXPitArchipelago;
 
 internal static partial class GameNames
 {
-    /// <summary>All 90 balls: HeroType -> real in-game display name.</summary>
+    /// <summary>All 114 balls, Ballbylon Rise DLC included: HeroType -> real in-game display name.</summary>
     internal static readonly System.Collections.Generic.Dictionary<HeroType, string> BallNames = new()
     {
         { HeroType.kBurn, "Burn" },
@@ -111,9 +112,33 @@ internal static partial class GameNames
         { HeroType.kReaper, "Reaper" },
         { HeroType.kElemental, "Elemental" },
         { HeroType.kBanshee, "Banshee" },
+        { HeroType.kWater, "Water" },
+        { HeroType.kSiren, "Siren" },
+        { HeroType.kSteam, "Steam" },
+        { HeroType.kTsunami, "Tsunami" },
+        { HeroType.kWaterBug, "Water Bug" },
+        { HeroType.kMudslide, "Mudslide" },
+        { HeroType.kForce, "Force" },
+        { HeroType.kWaterfall, "Waterfall" },
+        { HeroType.kBullet, "Bullet" },
+        { HeroType.kGale, "Gale" },
+        { HeroType.kStalagmite, "Stalagmite" },
+        { HeroType.kMisfortune, "Misfortune" },
+        { HeroType.kWood, "Wood" },
+        { HeroType.kAsh, "Ash" },
+        { HeroType.kIvy, "Ivy" },
+        { HeroType.kFruit, "Fruit" },
+        { HeroType.kRot, "Rot" },
+        { HeroType.kIronwood, "Ironwood" },
+        { HeroType.kBeast, "Beast" },
+        { HeroType.kWerewolf, "Werewolf" },
+        { HeroType.kWolfpack, "Wolfpack" },
+        { HeroType.kKaiju, "Kaiju" },
+        { HeroType.kHedgehog, "Hedgehog" },
+        { HeroType.kThunderbird, "Thunderbird" },
     };
 
-    /// <summary>The 69 evolved (merged) balls - what evosanity's "Evolve: X" locations and the evosanity goal cover.</summary>
+    /// <summary>The 69 base-game evolved (merged) balls - what evosanity's "Evolve: X" locations and the evosanity goal cover.</summary>
     internal static readonly System.Collections.Generic.HashSet<HeroType> EvolvedBalls = new()
     {
         HeroType.kBomb,
@@ -187,7 +212,7 @@ internal static partial class GameNames
         HeroType.kBanshee,
     };
 
-    /// <summary>The 21 base balls - evosanity's "Discover Ball: X" locations, only used when evosanity is set to all_balls.</summary>
+    /// <summary>The 21 base-game base balls - evosanity's "Discover Ball: X" locations, only used when evosanity is set to all_balls.</summary>
     internal static readonly System.Collections.Generic.HashSet<HeroType> BaseBalls = new()
     {
         HeroType.kBurn,
@@ -211,5 +236,39 @@ internal static partial class GameNames
         HeroType.kFlesh,
         HeroType.kStone,
         HeroType.kTime,
+    };
+
+    /// <summary>The 20 Ballbylon Rise evolved balls - checks only when the goal includes the DLC, and required by evosanity_with_dlc.</summary>
+    internal static readonly System.Collections.Generic.HashSet<HeroType> DlcEvolvedBalls = new()
+    {
+        HeroType.kSiren,
+        HeroType.kSteam,
+        HeroType.kTsunami,
+        HeroType.kWaterBug,
+        HeroType.kMudslide,
+        HeroType.kWaterfall,
+        HeroType.kBullet,
+        HeroType.kGale,
+        HeroType.kStalagmite,
+        HeroType.kMisfortune,
+        HeroType.kAsh,
+        HeroType.kIvy,
+        HeroType.kFruit,
+        HeroType.kRot,
+        HeroType.kIronwood,
+        HeroType.kWerewolf,
+        HeroType.kWolfpack,
+        HeroType.kKaiju,
+        HeroType.kHedgehog,
+        HeroType.kThunderbird,
+    };
+
+    /// <summary>The 4 Ballbylon Rise base balls - checks only when the goal includes the DLC and evosanity is all_balls.</summary>
+    internal static readonly System.Collections.Generic.HashSet<HeroType> DlcBaseBalls = new()
+    {
+        HeroType.kWater,
+        HeroType.kForce,
+        HeroType.kWood,
+        HeroType.kBeast,
     };
 }

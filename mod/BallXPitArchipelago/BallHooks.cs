@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Il2Cpp;
 
 namespace BallXPitArchipelago;
@@ -45,17 +46,38 @@ internal static class EvosanityOptions
     /// </summary>
     internal static bool GoalIsEvosanity { get; private set; }
 
+    /// <summary>
+    /// True for the Ballbylon Rise goals (all_levels_with_dlc, evosanity_with_dlc): the 4 DLC levels
+    /// count toward the goal, and the DLC's balls have checks. False for the base goals even when the
+    /// seed has ballbylon_rise on - Leah's rule that a DLC owner is never forced into the DLC.
+    /// </summary>
+    internal static bool GoalIncludesDlc { get; private set; }
+
+    /// <summary>The slot data's goal key, for logging. "all_biomes" when absent (older apworlds).</summary>
+    internal static string GoalName { get; private set; } = "all_biomes";
+
     internal static void ApplyFromSlotData(Dictionary<string, object> slotData)
     {
         if (slotData == null)
             return;
 
         BallScope = ReadScope(slotData);
-        GoalIsEvosanity = ReadString(slotData, "goal") == "evosanity";
+        GoalName = ReadString(slotData, "goal") ?? "all_biomes";
+        GoalIsEvosanity = GoalName is "evosanity" or "evosanity_with_dlc";
+        GoalIncludesDlc = GoalName is "all_levels_with_dlc" or "evosanity_with_dlc";
 
-        var goalName = GoalIsEvosanity ? "evosanity" : "all_biomes";
-        LocationHooks.Log?.Msg($"[Evosanity] scope={BallScope}, goal={goalName}");
+        LocationHooks.Log?.Msg($"[Evosanity] scope={BallScope}, goal={GoalName}");
     }
+
+    /// <summary>The evolved balls the evosanity goal requires: the base game's 69, plus the DLC's 20 under evosanity_with_dlc.</summary>
+    internal static IEnumerable<HeroType> RequiredEvolvedBalls =>
+        GoalIncludesDlc ? GameNames.EvolvedBalls.Concat(GameNames.DlcEvolvedBalls) : GameNames.EvolvedBalls;
+
+    internal static int RequiredEvolvedBallCount =>
+        GameNames.EvolvedBalls.Count + (GoalIncludesDlc ? GameNames.DlcEvolvedBalls.Count : 0);
+
+    private static bool IsEvolved(HeroType ball) =>
+        GameNames.EvolvedBalls.Contains(ball) || GameNames.DlcEvolvedBalls.Contains(ball);
 
     private static Scope ReadScope(Dictionary<string, object> slotData) => ReadString(slotData, "evosanity") switch
     {
@@ -77,13 +99,24 @@ internal static class EvosanityOptions
         catch { return null; }
     }
 
-    /// <summary>Whether this ball has a location in the current slot, per the evosanity scope.</summary>
-    internal static bool IsTracked(HeroType ball) => BallScope switch
+    /// <summary>
+    /// Whether this ball has a location in the current slot, per the evosanity scope. DLC balls only
+    /// with a DLC goal (Locations.py's active_ball_location_names): with a base goal they're usable
+    /// in play - 4 DLC characters start with one - but never checks.
+    /// </summary>
+    internal static bool IsTracked(HeroType ball)
     {
-        Scope.Evolutions => GameNames.EvolvedBalls.Contains(ball),
-        Scope.AllBalls => GameNames.EvolvedBalls.Contains(ball) || GameNames.BaseBalls.Contains(ball),
-        _ => false,
-    };
+        var dlc = GameNames.DlcEvolvedBalls.Contains(ball) || GameNames.DlcBaseBalls.Contains(ball);
+        if (dlc && !GoalIncludesDlc)
+            return false;
+
+        return BallScope switch
+        {
+            Scope.Evolutions => IsEvolved(ball),
+            Scope.AllBalls => IsEvolved(ball) || GameNames.BaseBalls.Contains(ball) || GameNames.DlcBaseBalls.Contains(ball),
+            _ => false,
+        };
+    }
 
     /// <summary>
     /// The apworld's location name for a ball (Locations.py). Two conventions rather than one,
@@ -91,7 +124,7 @@ internal static class EvosanityOptions
     /// out of level-3 components, a base ball is something you're simply offered and take.
     /// </summary>
     internal static string LocationNameFor(HeroType ball) =>
-        GameNames.EvolvedBalls.Contains(ball)
+        IsEvolved(ball)
             ? "Evolve: " + GameNames.BallDisplay(ball)
             : "Discover Ball: " + GameNames.BallDisplay(ball);
 }
@@ -161,8 +194,8 @@ internal static class BallDiscoveryTracker
     }
 
     /// <summary>
-    /// True once every evolved ball has been discovered - half of the evosanity goal (the other
-    /// half, all 8 biomes, stays with LocationHooks.ReportGoalIfComplete). Reads HeroStats
+    /// True once every evolved ball the goal requires has been discovered - half of the evosanity
+    /// goal (the other half, every required level, stays with LocationHooks.ReportGoalIfComplete). Reads HeroStats
     /// directly rather than trusting _reported, so it's correct even before the poll has run.
     /// </summary>
     internal static bool AllEvolvedBallsDiscovered()
@@ -176,7 +209,7 @@ internal static class BallDiscoveryTracker
         if (stats == null)
             return false;
 
-        foreach (var ball in GameNames.EvolvedBalls)
+        foreach (var ball in EvosanityOptions.RequiredEvolvedBalls)
         {
             var idx = (int)ball;
             if (idx < 0 || idx >= stats.Length)
@@ -198,7 +231,7 @@ internal static class BallDiscoveryTracker
             return 0;
 
         var count = 0;
-        foreach (var ball in GameNames.EvolvedBalls)
+        foreach (var ball in EvosanityOptions.RequiredEvolvedBalls)
         {
             var idx = (int)ball;
             if (idx < 0 || idx >= stats.Length)

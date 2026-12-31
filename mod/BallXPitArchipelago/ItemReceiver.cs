@@ -15,7 +15,7 @@ namespace BallXPitArchipelago;
 ///   "Progressive Level Access"    -> counted (not tracked per-level - see
 ///                                     ProgressiveLevelAccessCount), read by LocationHooks'
 ///                                     LevelSelectItem gates via LevelUnlockOrder.IsReachable
-///   "Wood" / "Stone" / "Wheat" / "Gold" -> SaveMgr.I.AddResources(...) filler grant - also
+///   "Wood" / "Stone" / "Wheat" / "Gold" / "Crystal" -> SaveMgr.I.AddResources(...) filler grant - also
 ///                                     what "Land Expansion #n" locations grant (land
 ///                                     expansion purchases are unrestricted vanilla - see
 ///                                     ConfirmExpansionLocationPatch in LocationHooks.cs -
@@ -79,6 +79,7 @@ public static class ItemReceiver
             // A new seed means a new save, and therefore a fresh entitlement to the jumpstart
             // grant - see ApState.JumpstartApplied.
             _state.JumpstartApplied = false;
+            _state.StartingResourcesApplied = false;
             // Undelivered run-scoped rewards belong to the old seed. The cursor reset above will
             // replay the new seed's item history from 0 and re-queue whatever it contains, so
             // carrying these over would hand out the old seed's debt on top of the new seed's.
@@ -132,6 +133,7 @@ public static class ItemReceiver
         // actually placeable, so applying it first means a player never sees the buildings arrive
         // with nothing to build them with.
         ApplyJumpstartIfNeeded();
+        ApplyStartingResourcesIfNeeded();
 
         // Running count of "Progressive Level Access" copies seen so far, as of (and
         // including) the item about to be applied - lets ApplyPersistent report which
@@ -217,29 +219,51 @@ public static class ItemReceiver
         if (_state.JumpstartApplied || EconomyOptions.JumpstartResources == null)
             return;
 
-        // Same guards as Drain (see there): no SaveMgr yet, or no save slot loaded yet. Leave the
-        // flag unset and let the next tick retry.
-        if (SaveMgr.I == null || MetaSaveData.I == null)
+        if (!TryGrantResources(EconomyOptions.JumpstartResources, "Jumpstart", "Evosanity jumpstart"))
             return;
 
+        _state.JumpstartApplied = true;
+        _state.Save();
+    }
+
+    /// <summary>
+    /// The standalone starting_gold/wood/stone/wheat/crystals grant - exactly like the jumpstart
+    /// above (and on top of it), with its own ApState flag.
+    /// </summary>
+    private static void ApplyStartingResourcesIfNeeded()
+    {
+        if (_state.StartingResourcesApplied || EconomyOptions.StartingResources == null)
+            return;
+
+        if (!TryGrantResources(EconomyOptions.StartingResources, "StartingResources", "Starting resources"))
+            return;
+
+        _state.StartingResourcesApplied = true;
+        _state.Save();
+    }
+
+    /// <summary>
+    /// Grants a one-time resource pile via SaveMgr.AddResources. Returns false if it should be
+    /// retried next tick (no save loaded yet, or a grant threw) - the caller then leaves its flag
+    /// unset. A retry after a partial failure re-grants the earlier entries too; AddResources has
+    /// never been seen to throw for a loaded save, so that's preferred over shorting the player.
+    /// </summary>
+    private static bool TryGrantResources(Dictionary<string, int> resources, string logTag, string toastPrefix)
+    {
+        // Same guards as Drain (see there): no SaveMgr yet, or no save slot loaded yet.
+        if (SaveMgr.I == null || MetaSaveData.I == null)
+            return false;
+
         var granted = new List<string>();
-        foreach (var entry in EconomyOptions.JumpstartResources)
+        foreach (var entry in resources)
         {
             if (entry.Value <= 0)
                 continue;
 
-            var resourceType = entry.Key switch
-            {
-                "Wood" => ResourceType.kWood,
-                "Stone" => ResourceType.kStone,
-                "Wheat" => ResourceType.kWheat,
-                "Gold" => ResourceType.kGold,
-                _ => (ResourceType?)null,
-            };
-
+            var resourceType = EconomyOptions.ResourceTypeFor(entry.Key);
             if (resourceType == null)
             {
-                _log.Warning($"[Jumpstart] Unknown resource '{entry.Key}' in slot data - skipping it.");
+                _log.Warning($"[{logTag}] Unknown resource '{entry.Key}' in slot data - skipping it.");
                 continue;
             }
 
@@ -250,10 +274,8 @@ public static class ItemReceiver
             }
             catch (Exception e)
             {
-                // Don't set JumpstartApplied - retry on the next tick rather than silently
-                // shorting the player the rest of the grant.
-                _log.Error($"[Jumpstart] Failed to grant {entry.Value} {entry.Key}, will retry: {e}");
-                return;
+                _log.Error($"[{logTag}] Failed to grant {entry.Value} {entry.Key}, will retry: {e}");
+                return false;
             }
             finally
             {
@@ -263,14 +285,13 @@ public static class ItemReceiver
             granted.Add($"{entry.Value} {entry.Key}");
         }
 
-        _state.JumpstartApplied = true;
-        _state.Save();
-
         if (granted.Count > 0)
         {
-            _log.Msg($"[Jumpstart] Granted starting resources: {string.Join(", ", granted)}.");
-            ApGui.ShowToast("Evosanity jumpstart: " + string.Join(", ", granted));
+            _log.Msg($"[{logTag}] Granted: {string.Join(", ", granted)}.");
+            ApGui.ShowToast($"{toastPrefix}: " + string.Join(", ", granted));
         }
+
+        return true;
     }
 
     private static void RecomputeInMemoryState(ReadOnlyCollection<ItemInfo> all)
@@ -359,8 +380,8 @@ public static class ItemReceiver
         // padded with (Items.py's BUNDLE_FILLER_ITEM_IDS). A bundle is the same resource at
         // filler_bundle_multiplier times the amount - derived rather than given its own option per
         // resource, so there's only one knob to explain.
-        var isBundle = itemName is "Wood Crate" or "Stone Crate" or "Wheat Crate" or "Gold Cache";
-        if (isBundle || itemName is "Wood" or "Stone" or "Wheat" or "Gold")
+        var isBundle = itemName is "Wood Crate" or "Stone Crate" or "Wheat Crate" or "Gold Cache" or "Crystal Cache";
+        if (isBundle || itemName is "Wood" or "Stone" or "Wheat" or "Gold" or "Crystal")
         {
             var resourceType = itemName switch
             {
@@ -368,6 +389,8 @@ public static class ItemReceiver
                 "Stone" or "Stone Crate" => ResourceType.kStone,
                 "Wheat" or "Wheat Crate" => ResourceType.kWheat,
                 "Gold" or "Gold Cache" => ResourceType.kGold,
+                // Ballbylon Rise crystals - only in DLC seeds (Items.py CRYSTAL_FILLER_ITEM_IDS).
+                "Crystal" or "Crystal Cache" => ResourceType.kGem,
                 _ => throw new InvalidOperationException(),
             };
             // Yaml-configurable (Options.py filler_*_amount) - see EconomyOptions.cs.
@@ -377,6 +400,7 @@ public static class ItemReceiver
                 ResourceType.kStone => EconomyOptions.StoneFillerAmount,
                 ResourceType.kWheat => EconomyOptions.WheatFillerAmount,
                 ResourceType.kGold => EconomyOptions.GoldFillerAmount,
+                ResourceType.kGem => EconomyOptions.CrystalFillerAmount,
                 _ => throw new InvalidOperationException(),
             };
             var amount = isBundle ? baseAmount * EconomyOptions.FillerBundleMultiplier : baseAmount;
@@ -390,6 +414,7 @@ public static class ItemReceiver
                 "Stone Crate" => "Stone",
                 "Wheat Crate" => "Wheat",
                 "Gold Cache" => "Gold",
+                "Crystal Cache" => "Crystal",
                 _ => itemName,
             };
 

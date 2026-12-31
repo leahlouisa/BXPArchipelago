@@ -60,6 +60,8 @@ public class Mod : MelonMod
             // Delivers at most one queued run-scoped reward per tick, and only mid-run - see
             // RunScopedRewards.cs for why they're queued rather than applied on receipt.
             RunScopedRewards.Drain();
+            DlcContent.CheckOwnershipOnce();
+            CrystalCounter.Tick();
         }
     }
 }

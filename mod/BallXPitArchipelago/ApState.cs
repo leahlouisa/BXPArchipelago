@@ -25,6 +25,12 @@ public class ApState
     public bool JumpstartApplied { get; set; }
 
     /// <summary>
+    /// Same as JumpstartApplied, for the standalone starting_* resource options (see
+    /// EconomyOptions.StartingResources). Its own flag so a seed with both gets both, exactly once.
+    /// </summary>
+    public bool StartingResourcesApplied { get; set; }
+
+    /// <summary>
     /// Run-scoped rewards received but not yet delivered, because they only mean anything inside
     /// a run (see RunScopedRewards.cs). Persisted rather than held in memory so quitting between
     /// receiving one and starting a run doesn't silently eat it.

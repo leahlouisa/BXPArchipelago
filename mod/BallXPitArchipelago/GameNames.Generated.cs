@@ -1,10 +1,12 @@
-// AUTO-GENERATED from shared/game_data.json. Do not hand-edit - regenerate instead.
+// AUTO-GENERATED from shared/game_data.json by shared/gen_game_names.py. Do not hand-edit -
+// regenerate instead.
 // Explicit tables, not a formula: several real display names (e.g. "Laboratory" for
 // kLab, "Sheriff's Office" for kSheriffOffice, "Smoldering Depths" for kHell) don't
 // reverse-parse from their enum token, so a mechanical camelCase-split/join approach
 // (which this used to be) silently produces wrong or unparseable names. Buildings not
 // confirmed against the wiki were dropped entirely rather than guessed at - see
-// shared/game_data.json's _comment for why.
+// shared/game_data.json's _comment for why. Ballbylon Rise DLC entries are included; whether a
+// seed uses them is decided at runtime (see DlcContent.cs).
 using Il2Cpp;
 
 namespace BallXPitArchipelago;
@@ -35,6 +37,14 @@ internal static partial class GameNames
         { CharType.kCarouser, "Carouser" },
         { CharType.kBackpacker, "Ballbearer" },
         { CharType.kInfluencer, "Influencer" },
+        { CharType.kSentinel, "Sentinel" },
+        { CharType.kWallBreaker, "Wallbreaker" },
+        { CharType.kRecollector, "Recollector" },
+        { CharType.kScandalmonger, "Scandalmonger" },
+        { CharType.kScrupulous, "Scrupulous Scoundrel" },
+        { CharType.kPotager, "Potager" },
+        { CharType.kRightHandMan, "Right Hand Man" },
+        { CharType.kConduit, "Conduit" },
     };
 
     internal static readonly System.Collections.Generic.Dictionary<BuildingType, string> BuildingNames = new()
@@ -119,6 +129,26 @@ internal static partial class GameNames
         { BuildingType.kExorcist, "Exorcist" },
         { BuildingType.kGuildHall, "Guild Hall" },
         { BuildingType.kAdventurersGuild, "Adventurer's Guild" },
+        { BuildingType.kFloatingFortress, "Floating Fortress" },
+        { BuildingType.kFloatingFortress2, "Floating Armory" },
+        { BuildingType.kFloatingFortress3, "Floating Rampart" },
+        { BuildingType.kFloatingFortress4, "Floating Arsenal" },
+        { BuildingType.kSewersIdol, "Submerged Trophy" },
+        { BuildingType.kAlleysIdol, "Shadowed Trophy" },
+        { BuildingType.kCastleIdol, "Rampart Trophy" },
+        { BuildingType.kSpireIdol, "Outstretched Trophy" },
+        { BuildingType.kFurnace, "Furnace" },
+        { BuildingType.kFissionChamber, "Fission Chamber" },
+        { BuildingType.kCrystalMonolith, "Crystal Monolith" },
+        { BuildingType.kGuardHouse, "Guard House" },
+        { BuildingType.kUnwalledGarden, "Unwalled Garden" },
+        { BuildingType.kDisheveledStudio, "Disheveled Studio" },
+        { BuildingType.kCrystalCavern, "Crystal Cavern" },
+        { BuildingType.kGlassHouse, "Glass House" },
+        { BuildingType.kChiseledDwelling, "Chiseled Dwelling" },
+        { BuildingType.kSoupKitchen, "Soup Kitchen" },
+        { BuildingType.kStaffsQuarters, "Circus Tent" },
+        { BuildingType.kCopperCottage, "Copper Cottage" },
     };
 
     internal static readonly System.Collections.Generic.Dictionary<LevelType, string> LevelNames = new()
@@ -131,5 +161,9 @@ internal static partial class GameNames
         { LevelType.kMoon, "Vast Void" },
         { LevelType.kShroom, "Shroom" },
         { LevelType.kDesert, "Desert" },
+        { LevelType.kSewers, "Flooded Sewers" },
+        { LevelType.kAlleys, "Shadowed Alleys" },
+        { LevelType.kCastle, "Castle Ramparts" },
+        { LevelType.kSpire, "Outstretched Spire" },
     };
 }
