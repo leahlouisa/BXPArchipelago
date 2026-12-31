@@ -11,15 +11,10 @@ copies of Progressive Level Access" - so this module reports which BIOMES a ball
 depends on and lets Rules.py price that. Keeps the ordering knowledge in exactly one place and
 avoids a circular import (Rules.py -> Items.py -> ... -> here).
 """
-import json
-from importlib import resources
 from typing import Dict, List, Mapping
 
-# .apworld files are loaded as zip archives via zipimport, so a plain open() on a path built
-# from __file__ doesn't work here - importlib.resources is zip-safe. Same as Items.py/Locations.py.
-_game_data = json.loads(
-    (resources.files(__package__) / "game_data.json").read_text(encoding="utf-8-sig")
-)
+# Base game only - DLC entries and DLC-ingredient recipes are filtered out. See GameData.py.
+from .GameData import BASE as _game_data
 
 _balls = _game_data["balls"]
 

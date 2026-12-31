@@ -91,6 +91,12 @@ def parse(log_path: str):
             # Post-launch content marker (0 = shipped at launch). 30 of the 90 are non-zero.
             "min_version": int(f["minVersion"]),
             "recipes": recipes.get(enum, []),
+            # Ballbylon Rise DLC content. IncludeInGame() is False for exactly the 24 DLC balls on
+            # a game that doesn't own the DLC, and True for everything on one that does (confirmed
+            # by diffing owner and non-owner dumps, 2026-12-30) - so this MUST be run against a
+            # log from a game with the DLC disabled/unowned. main() refuses a log where nothing
+            # comes out as DLC.
+            "dlc": f["includeInGame"] == "False",
         })
 
     return balls
@@ -105,7 +111,15 @@ def main():
     base = [b for b in balls if not b["merged"]]
     gated = [b for b in balls if b["req_level"]]
 
-    print(f"parsed {len(balls)} balls: {len(base)} base, {len(merged)} evolved, {len(gated)} biome-gated")
+    dlc = [b for b in balls if b["dlc"]]
+    print(f"parsed {len(balls)} balls: {len(base)} base, {len(merged)} evolved, {len(gated)} biome-gated, {len(dlc)} DLC")
+
+    if not dlc:
+        sys.exit(
+            "no ball came out as DLC - this log is from a game that OWNS the Ballbylon Rise DLC, "
+            "where every ball reports IncludeInGame=True. Re-run the dump with the DLC disabled "
+            "in Steam and use that log instead."
+        )
 
     missing = [b["enum"] for b in merged if not b["recipes"]]
     if missing:

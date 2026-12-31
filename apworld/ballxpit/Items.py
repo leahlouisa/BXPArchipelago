@@ -1,6 +1,4 @@
-import json
 from dataclasses import dataclass
-from importlib import resources
 from typing import Dict
 
 from BaseClasses import Item, ItemClassification
@@ -13,9 +11,8 @@ _POOLED_BUILDING_ENUMS = {b for pool in BLUEPRINT_POOLS_BY_LEVEL.values() for b 
 # .apworld files are loaded directly as zip archives via zipimport, so game_data.json
 # isn't a real filesystem path - os.path.dirname(__file__) + open() doesn't work here.
 # importlib.resources is zip-safe.
-_game_data = json.loads(
-    (resources.files(__package__) / "game_data.json").read_text(encoding="utf-8-sig")
-)
+# Base game only - DLC entries and DLC-ingredient recipes are filtered out. See GameData.py.
+from .GameData import BASE as _game_data
 
 # Number of purchasable base-expansion chunks the randomizer models. Confirmed real (not a
 # guess): the game has 25 total land tracts, 1 of which you start with, leaving 24

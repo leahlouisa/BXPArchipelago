@@ -41,6 +41,7 @@ public class Mod : MelonMod
         // InfoDB/MetaSaveData and shouldn't need a generated seed just to run. Debug-only.
         DebugBallDump.Tick();
         DebugBlueprintListDump.Tick();
+        DebugDlcDump.Tick();
 #endif
 
         if (ApConnection.Session != null)

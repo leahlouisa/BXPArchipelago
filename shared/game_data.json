@@ -1,5 +1,5 @@
 {
-  "_comment": "Generated from decompiled Ball X Pit enums, cross-checked live against the game's own InfoDB.I.Buildings/BlueprintsByLevel data (see project memory) rather than the wiki, which has repeatedly disagreed with confirmed live data (wrong per-level placements for several buildings) and should not be trusted over a live dump. 'id' values are a frozen ID registry shared by the ballxpit apworld's item_name_to_id/location_name_to_id (same numeric id used for both the item and location of a given entry - safe since AP keeps those in separate namespaces), computed as 900100 + the entry's ordinal position in the real BuildingType enum - so a later-added entry's id is fixed by its enum position, not by append order. Buildings confirmed to have BuildingInfo.IsInGame == false (real cut/unused content - granting them does nothing visible, and vanilla's own blueprint-drop logic silently skips them entirely, confirmed live) were dropped rather than guessed at. The 7 remaining kXIdol entries (display name '... Trophy') are the per-level first-completion reward buildings - confirmed real and live (granted automatically on first level completion). kMoonIdol (Void Trophy) is deliberately excluded and permanently suppressed by the mod regardless of AP connection state - it's repurposed as BlueprintShuffle's dedicated placeholder sentinel for the per-level discovery-chain mechanism (see BlueprintShuffle.cs), so its ownership flag must never be set by anything else; the building itself no longer exists as obtainable content in any seed. kWheatField/kForest/kBoulder were removed (not just 'unconfirmed' - confirmed real, but granted automatically as starter content the instant a new save is created, not through any real player action, so a 'Blueprint: X' check firing for them was disconnected from actual play - reported live and removed). kFarm/kLumberyard/kStoneMine/kGatherersHut were removed after discovering they're dead IsInGame==false enum values superseded by kIdleFarm/kIdleLumberyard/kIdleStoneMine/kIdleLauncher (same display names, the real currently-functioning buildings) - the old entries were permanently unreachable locations. 16 additional real buildings (kMasseuse, kIdleManagement, the 6 stat buildings, kIdleLauncher, kCobbler, kIdleFarm/kIdleLumberyard/kIdleStoneMine, kHovel, kBrickHouse, kLogCabin) were added after being found live in InfoDB.I.Buildings/BlueprintsByLevel but missing from this file. Do not renumber surviving entries if this file is regenerated again - only append or drop. The 'balls' section is generated from a live [BALLDUMP] log by shared/gen_balls_from_dump.py (never hand-edited, never taken from the wiki) - ids are 900800 + the ball's HeroType ordinal, an append-only range like every other section here. Balls have LOCATIONS but no ITEMS: the 7 biome-gated base balls ('req_level' non-null) deliberately stay vanilla rather than becoming AP grants, so nothing needs an item id, but the id still comes from the frozen registry in case that ever changes. 'merged' true means an evolved ball (69 of them) and false a base ball (21); 'recipes' is a list of COMPLETE ALTERNATIVE recipes, not slots of interchangeable ingredients - kAssassin's [[kHeavy,kGhost],[kHeavy,kDark]] means \"Iron+Ghost OR Iron+Dark\", so an access rule takes the cheapest recipe and requires every ingredient within it. 'min_version' is a post-launch content marker (0 = shipped at launch; 30 of the 90 are non-zero) and is recorded but not currently used for anything - all 90 balls are IsInGame==True in a current install.",
+  "_comment": "Generated from decompiled Ball X Pit enums, cross-checked live against the game's own InfoDB.I.Buildings/BlueprintsByLevel data (see project memory) rather than the wiki, which has repeatedly disagreed with confirmed live data (wrong per-level placements for several buildings) and should not be trusted over a live dump. 'id' values are a frozen ID registry shared by the ballxpit apworld's item_name_to_id/location_name_to_id (same numeric id used for both the item and location of a given entry - safe since AP keeps those in separate namespaces), computed as 900100 + the entry's ordinal position in the real BuildingType enum - so a later-added entry's id is fixed by its enum position, not by append order. Buildings confirmed to have BuildingInfo.IsInGame == false (real cut/unused content - granting them does nothing visible, and vanilla's own blueprint-drop logic silently skips them entirely, confirmed live) were dropped rather than guessed at. The 7 remaining kXIdol entries (display name '... Trophy') are the per-level first-completion reward buildings - confirmed real and live (granted automatically on first level completion). kMoonIdol (Void Trophy) is deliberately excluded and permanently suppressed by the mod regardless of AP connection state - it's repurposed as BlueprintShuffle's dedicated placeholder sentinel for the per-level discovery-chain mechanism (see BlueprintShuffle.cs), so its ownership flag must never be set by anything else; the building itself no longer exists as obtainable content in any seed. kWheatField/kForest/kBoulder were removed (not just 'unconfirmed' - confirmed real, but granted automatically as starter content the instant a new save is created, not through any real player action, so a 'Blueprint: X' check firing for them was disconnected from actual play - reported live and removed). kFarm/kLumberyard/kStoneMine/kGatherersHut were removed after discovering they're dead IsInGame==false enum values superseded by kIdleFarm/kIdleLumberyard/kIdleStoneMine/kIdleLauncher (same display names, the real currently-functioning buildings) - the old entries were permanently unreachable locations. 16 additional real buildings (kMasseuse, kIdleManagement, the 6 stat buildings, kIdleLauncher, kCobbler, kIdleFarm/kIdleLumberyard/kIdleStoneMine, kHovel, kBrickHouse, kLogCabin) were added after being found live in InfoDB.I.Buildings/BlueprintsByLevel but missing from this file. Do not renumber surviving entries if this file is regenerated again - only append or drop. The 'balls' section is generated from a live [BALLDUMP] log by shared/gen_balls_from_dump.py (never hand-edited, never taken from the wiki) - ids are 900800 + the ball's HeroType ordinal, an append-only range like every other section here. Balls have LOCATIONS but no ITEMS: the 7 biome-gated base balls ('req_level' non-null) deliberately stay vanilla rather than becoming AP grants, so nothing needs an item id, but the id still comes from the frozen registry in case that ever changes. 'merged' true means an evolved ball (69 of them) and false a base ball (21); 'recipes' is a list of COMPLETE ALTERNATIVE recipes, not slots of interchangeable ingredients - kAssassin's [[kHeavy,kGhost],[kHeavy,kDark]] means \"Iron+Ghost OR Iron+Dark\", so an access rule takes the cheapest recipe and requires every ingredient within it. 'min_version' is a post-launch content marker (0 = shipped at launch; 30 of the 90 are non-zero) and is recorded but not currently used for anything - all 90 balls are IsInGame==True in a current install. The Ballbylon Rise DLC's entries (8 characters, 20 buildings, 4 levels, 24 balls) carry \"dlc\": true and use the same append-only id formulas as everything else (characters 900022-900029, buildings 900205-900224, levels 900308-900311, balls 900890-900913). They are generated, never hand-edited (except display names, chosen in shared/gen_dlc_from_dump.py because they become frozen item/location names): characters, buildings and levels by shared/gen_dlc_from_dump.py from a [DLCDUMP] log, balls by gen_balls_from_dump.py from a [BALLDUMP] log taken with the DLC disabled. Six base evolutions also gained a DLC recipe (e.g. Blizzard = Water + Freeze); apworld code must read GameData.BASE, which drops DLC entries and those recipes, so base logic never depends on DLC content.",
   "characters": [
     {
       "enum": "kRecaller",
@@ -110,6 +110,54 @@
       "enum": "kInfluencer",
       "display": "Influencer",
       "id": 900021
+    },
+    {
+      "enum": "kSentinel",
+      "display": "Sentinel",
+      "id": 900022,
+      "dlc": true
+    },
+    {
+      "enum": "kWallBreaker",
+      "display": "Wallbreaker",
+      "id": 900023,
+      "dlc": true
+    },
+    {
+      "enum": "kRecollector",
+      "display": "Recollector",
+      "id": 900024,
+      "dlc": true
+    },
+    {
+      "enum": "kScandalmonger",
+      "display": "Scandalmonger",
+      "id": 900025,
+      "dlc": true
+    },
+    {
+      "enum": "kScrupulous",
+      "display": "Scrupulous Scoundrel",
+      "id": 900026,
+      "dlc": true
+    },
+    {
+      "enum": "kPotager",
+      "display": "Potager",
+      "id": 900027,
+      "dlc": true
+    },
+    {
+      "enum": "kRightHandMan",
+      "display": "Right Hand Man",
+      "id": 900028,
+      "dlc": true
+    },
+    {
+      "enum": "kConduit",
+      "display": "Conduit",
+      "id": 900029,
+      "dlc": true
     }
   ],
   "buildings": [
@@ -512,6 +560,126 @@
       "enum": "kAdventurersGuild",
       "display": "Adventurer's Guild",
       "id": 900204
+    },
+    {
+      "enum": "kFloatingFortress",
+      "display": "Floating Fortress",
+      "id": 900205,
+      "dlc": true
+    },
+    {
+      "enum": "kFloatingFortress2",
+      "display": "Floating Armory",
+      "id": 900206,
+      "dlc": true
+    },
+    {
+      "enum": "kFloatingFortress3",
+      "display": "Floating Rampart",
+      "id": 900207,
+      "dlc": true
+    },
+    {
+      "enum": "kFloatingFortress4",
+      "display": "Floating Arsenal",
+      "id": 900208,
+      "dlc": true
+    },
+    {
+      "enum": "kSewersIdol",
+      "display": "Submerged Trophy",
+      "id": 900209,
+      "dlc": true
+    },
+    {
+      "enum": "kAlleysIdol",
+      "display": "Shadowed Trophy",
+      "id": 900210,
+      "dlc": true
+    },
+    {
+      "enum": "kCastleIdol",
+      "display": "Rampart Trophy",
+      "id": 900211,
+      "dlc": true
+    },
+    {
+      "enum": "kSpireIdol",
+      "display": "Outstretched Trophy",
+      "id": 900212,
+      "dlc": true
+    },
+    {
+      "enum": "kFurnace",
+      "display": "Furnace",
+      "id": 900213,
+      "dlc": true
+    },
+    {
+      "enum": "kFissionChamber",
+      "display": "Fission Chamber",
+      "id": 900214,
+      "dlc": true
+    },
+    {
+      "enum": "kCrystalMonolith",
+      "display": "Crystal Monolith",
+      "id": 900215,
+      "dlc": true
+    },
+    {
+      "enum": "kGuardHouse",
+      "display": "Guard House",
+      "id": 900216,
+      "dlc": true
+    },
+    {
+      "enum": "kUnwalledGarden",
+      "display": "Unwalled Garden",
+      "id": 900217,
+      "dlc": true
+    },
+    {
+      "enum": "kDisheveledStudio",
+      "display": "Disheveled Studio",
+      "id": 900218,
+      "dlc": true
+    },
+    {
+      "enum": "kCrystalCavern",
+      "display": "Crystal Cavern",
+      "id": 900219,
+      "dlc": true
+    },
+    {
+      "enum": "kGlassHouse",
+      "display": "Glass House",
+      "id": 900220,
+      "dlc": true
+    },
+    {
+      "enum": "kChiseledDwelling",
+      "display": "Chiseled Dwelling",
+      "id": 900221,
+      "dlc": true
+    },
+    {
+      "enum": "kSoupKitchen",
+      "display": "Soup Kitchen",
+      "id": 900222,
+      "dlc": true
+    },
+    {
+      "enum": "kStaffsQuarters",
+      "display": "Circus Tent",
+      "id": 900223,
+      "dlc": true
+    },
+    {
+      "enum": "kCopperCottage",
+      "display": "Copper Cottage",
+      "id": 900224,
+      "dlc": true
     }
   ],
   "levels": [
@@ -554,6 +722,30 @@
       "enum": "kDesert",
       "display": "Desert",
       "id": 900307
+    },
+    {
+      "enum": "kSewers",
+      "display": "Flooded Sewers",
+      "id": 900308,
+      "dlc": true
+    },
+    {
+      "enum": "kAlleys",
+      "display": "Shadowed Alleys",
+      "id": 900309,
+      "dlc": true
+    },
+    {
+      "enum": "kCastle",
+      "display": "Castle Ramparts",
+      "id": 900310,
+      "dlc": true
+    },
+    {
+      "enum": "kSpire",
+      "display": "Outstretched Spire",
+      "id": 900311,
+      "dlc": true
     }
   ],
   "balls": [
@@ -564,7 +756,8 @@
       "merged": false,
       "req_level": null,
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kLightning",
@@ -573,7 +766,8 @@
       "merged": false,
       "req_level": null,
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kFreeze",
@@ -582,7 +776,8 @@
       "merged": false,
       "req_level": null,
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kLaserHorz",
@@ -591,7 +786,8 @@
       "merged": false,
       "req_level": null,
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kLaserVert",
@@ -600,7 +796,8 @@
       "merged": false,
       "req_level": null,
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kPoison",
@@ -609,7 +806,8 @@
       "merged": false,
       "req_level": null,
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kBomb",
@@ -623,7 +821,8 @@
           "kBurn",
           "kHeavy"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kBleed",
@@ -632,7 +831,8 @@
       "merged": false,
       "req_level": null,
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kEarthquake",
@@ -641,7 +841,8 @@
       "merged": false,
       "req_level": null,
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kGhost",
@@ -650,7 +851,8 @@
       "merged": false,
       "req_level": null,
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kLaserCross",
@@ -664,7 +866,8 @@
           "kLaserHorz",
           "kLaserVert"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kVampire",
@@ -673,7 +876,8 @@
       "merged": false,
       "req_level": null,
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kBroodMother",
@@ -682,7 +886,8 @@
       "merged": false,
       "req_level": null,
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kHeavy",
@@ -691,7 +896,8 @@
       "merged": false,
       "req_level": null,
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kVampireLord",
@@ -709,7 +915,8 @@
           "kVampire",
           "kDark"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kWraith",
@@ -723,7 +930,8 @@
           "kFreeze",
           "kGhost"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kAssassin",
@@ -741,7 +949,8 @@
           "kHeavy",
           "kDark"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kMagma",
@@ -755,7 +964,8 @@
           "kBurn",
           "kEarthquake"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kEggSac",
@@ -764,7 +974,8 @@
       "merged": false,
       "req_level": null,
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kLightningRod",
@@ -778,7 +989,8 @@
           "kLightning",
           "kHeavy"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kSpiderQueen",
@@ -791,8 +1003,13 @@
         [
           "kBroodMother",
           "kEggSac"
+        ],
+        [
+          "kBeast",
+          "kEggSac"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kSwamp",
@@ -805,8 +1022,13 @@
         [
           "kPoison",
           "kEarthquake"
+        ],
+        [
+          "kWater",
+          "kPoison"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kBlizzard",
@@ -823,8 +1045,13 @@
         [
           "kFreeze",
           "kWind"
+        ],
+        [
+          "kWater",
+          "kFreeze"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kFreezeRay",
@@ -842,7 +1069,8 @@
           "kFreeze",
           "kLaserVert"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kLeech",
@@ -856,7 +1084,8 @@
           "kBroodMother",
           "kBleed"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kMosquito",
@@ -870,7 +1099,8 @@
           "kVampire",
           "kEggSac"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kMosquitoKing",
@@ -884,7 +1114,8 @@
           "kVampire",
           "kBroodMother"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kNosferatu",
@@ -899,7 +1130,8 @@
           "kSpiderQueen",
           "kMosquitoKing"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kNuke",
@@ -913,7 +1145,8 @@
           "kBomb",
           "kPoison"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kVirus",
@@ -935,7 +1168,8 @@
           "kBleed",
           "kPoison"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kWind",
@@ -944,7 +1178,8 @@
       "merged": false,
       "req_level": null,
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kInferno",
@@ -962,7 +1197,8 @@
           "kBurn",
           "kTime"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kCharm",
@@ -971,7 +1207,8 @@
       "merged": false,
       "req_level": "kClouds",
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kSuccubus",
@@ -985,7 +1222,8 @@
           "kCharm",
           "kVampire"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kBerserk",
@@ -1003,7 +1241,8 @@
           "kCharm",
           "kBleed"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kShotgun",
@@ -1017,7 +1256,8 @@
           "kHeavy",
           "kEggSac"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kLight",
@@ -1026,7 +1266,8 @@
       "merged": false,
       "req_level": "kDesert",
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kSun",
@@ -1040,7 +1281,8 @@
           "kBurn",
           "kLight"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kLaserBeam",
@@ -1058,7 +1300,8 @@
           "kLaserVert",
           "kLight"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kDark",
@@ -1067,7 +1310,8 @@
       "merged": false,
       "req_level": "kGraveyard",
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kPhantom",
@@ -1081,7 +1325,8 @@
           "kDark",
           "kGhost"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kSacrifice",
@@ -1095,7 +1340,8 @@
           "kBleed",
           "kDark"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kIncubus",
@@ -1109,7 +1355,8 @@
           "kCharm",
           "kDark"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kSatan",
@@ -1123,7 +1370,8 @@
           "kIncubus",
           "kSuccubus"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kFlash",
@@ -1137,7 +1385,8 @@
           "kLightning",
           "kLight"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kCell",
@@ -1146,7 +1395,8 @@
       "merged": false,
       "req_level": "kShroom",
       "min_version": 0,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kEggSacSac",
@@ -1160,7 +1410,8 @@
           "kEggSac",
           "kCell"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kMaggot",
@@ -1174,7 +1425,8 @@
           "kCell",
           "kBroodMother"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kGlacier",
@@ -1192,7 +1444,8 @@
           "kFreeze",
           "kStone"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kStorm",
@@ -1205,8 +1458,13 @@
         [
           "kLightning",
           "kWind"
+        ],
+        [
+          "kWater",
+          "kLightning"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kFrozenFlame",
@@ -1220,7 +1478,8 @@
           "kBurn",
           "kFreeze"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kBlackHole",
@@ -1238,7 +1497,8 @@
           "kTime",
           "kSun"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kRadiationBeam",
@@ -1264,7 +1524,8 @@
           "kLaserVert",
           "kPoison"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kNoxious",
@@ -1282,7 +1543,8 @@
           "kDark",
           "kWind"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kFlicker",
@@ -1296,7 +1558,8 @@
           "kLight",
           "kDark"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kLovestruck",
@@ -1318,7 +1581,8 @@
           "kCharm",
           "kTime"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kHemorrhage",
@@ -1336,7 +1600,8 @@
           "kBleed",
           "kFlesh"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kSandstorm",
@@ -1354,7 +1619,8 @@
           "kStone",
           "kWind"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kOvergrowth",
@@ -1367,8 +1633,13 @@
         [
           "kEarthquake",
           "kCell"
+        ],
+        [
+          "kWood",
+          "kTime"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kSoulSucker",
@@ -1382,7 +1653,8 @@
           "kVampire",
           "kGhost"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kMosquitoKingdom",
@@ -1396,7 +1668,8 @@
           "kMosquitoKing",
           "kMosquito"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kLightningBug",
@@ -1410,7 +1683,8 @@
           "kLightning",
           "kBroodMother"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kHeartSwallower",
@@ -1424,7 +1698,8 @@
           "kBleed",
           "kGhost"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kDarkFlame",
@@ -1438,7 +1713,8 @@
           "kDark",
           "kBurn"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kArmageddon",
@@ -1452,7 +1728,8 @@
           "kInferno",
           "kStorm"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kFlesh",
@@ -1461,7 +1738,8 @@
       "merged": false,
       "req_level": "kSavanna",
       "min_version": 3,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kVenom",
@@ -1474,8 +1752,13 @@
         [
           "kPoison",
           "kFreeze"
+        ],
+        [
+          "kPoison",
+          "kBeast"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kZombie",
@@ -1489,7 +1772,8 @@
           "kVampire",
           "kFlesh"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kTumor",
@@ -1503,7 +1787,8 @@
           "kRadiationBeam",
           "kFlesh"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kFleshMound",
@@ -1517,7 +1802,8 @@
           "kBroodMother",
           "kFlesh"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kFireworks",
@@ -1531,7 +1817,8 @@
           "kBurn",
           "kEggSac"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kSniper",
@@ -1545,7 +1832,8 @@
           "kShotgun",
           "kAssassin"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kDrill",
@@ -1559,7 +1847,8 @@
           "kEarthquake",
           "kHeavy"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kStone",
@@ -1568,7 +1857,8 @@
       "merged": false,
       "req_level": "kSnowy",
       "min_version": 1,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kBrimstone",
@@ -1586,7 +1876,8 @@
           "kPoison",
           "kBurn"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kLandslide",
@@ -1600,7 +1891,8 @@
           "kStone",
           "kEarthquake"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kOffspring",
@@ -1614,7 +1906,8 @@
           "kCell",
           "kFlesh"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kSteel",
@@ -1628,7 +1921,8 @@
           "kHeavy",
           "kStone"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kCatapult",
@@ -1642,7 +1936,8 @@
           "kStone",
           "kEggSac"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kPetrify",
@@ -1656,7 +1951,8 @@
           "kStone",
           "kFlesh"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kTime",
@@ -1665,7 +1961,8 @@
       "merged": false,
       "req_level": "kHell",
       "min_version": 2,
-      "recipes": []
+      "recipes": [],
+      "dlc": false
     },
     {
       "enum": "kErosion",
@@ -1679,7 +1976,8 @@
           "kTime",
           "kWind"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kTimeBomb",
@@ -1693,7 +1991,8 @@
           "kTime",
           "kBomb"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kTimeFreeze",
@@ -1707,7 +2006,8 @@
           "kTime",
           "kFreeze"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kWarp",
@@ -1721,7 +2021,8 @@
           "kTime",
           "kLight"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kXRay",
@@ -1735,7 +2036,8 @@
           "kLaserCross",
           "kLaserBeam"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kLaserCutter",
@@ -1753,7 +2055,8 @@
           "kLaserVert",
           "kSteel"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kReaper",
@@ -1767,7 +2070,8 @@
           "kSoulSucker",
           "kHeartSwallower"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kElemental",
@@ -1783,7 +2087,8 @@
           "kFreeze",
           "kEarthquake"
         ]
-      ]
+      ],
+      "dlc": false
     },
     {
       "enum": "kBanshee",
@@ -1797,7 +2102,356 @@
           "kPhantom",
           "kWraith"
         ]
-      ]
+      ],
+      "dlc": false
+    },
+    {
+      "enum": "kWater",
+      "display": "Water",
+      "id": 900890,
+      "merged": false,
+      "req_level": "kSewers",
+      "min_version": 0,
+      "recipes": [],
+      "dlc": true
+    },
+    {
+      "enum": "kSiren",
+      "display": "Siren",
+      "id": 900891,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kWater",
+          "kCharm"
+        ],
+        [
+          "kWater",
+          "kGhost"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kSteam",
+      "display": "Steam",
+      "id": 900892,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kWater",
+          "kBurn"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kTsunami",
+      "display": "Tsunami",
+      "id": 900893,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kWater",
+          "kEarthquake"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kWaterBug",
+      "display": "Water Bug",
+      "id": 900894,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kWater",
+          "kBroodMother"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kMudslide",
+      "display": "Mudslide",
+      "id": 900895,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kLandslide",
+          "kWater"
+        ],
+        [
+          "kSandstorm",
+          "kWater"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kForce",
+      "display": "Force",
+      "id": 900896,
+      "merged": false,
+      "req_level": "kAlleys",
+      "min_version": 0,
+      "recipes": [],
+      "dlc": true
+    },
+    {
+      "enum": "kWaterfall",
+      "display": "Waterfall",
+      "id": 900897,
+      "merged": true,
+      "req_level": null,
+      "min_version": 2,
+      "recipes": [
+        [
+          "kWater",
+          "kForce"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kBullet",
+      "display": "Bullet",
+      "id": 900898,
+      "merged": true,
+      "req_level": null,
+      "min_version": 2,
+      "recipes": [
+        [
+          "kHeavy",
+          "kForce"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kGale",
+      "display": "Gale",
+      "id": 900899,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kForce",
+          "kWind"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kStalagmite",
+      "display": "Stalagmite",
+      "id": 900900,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kForce",
+          "kEarthquake"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kMisfortune",
+      "display": "Misfortune",
+      "id": 900901,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kDark",
+          "kForce"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kWood",
+      "display": "Wood",
+      "id": 900902,
+      "merged": false,
+      "req_level": "kCastle",
+      "min_version": 0,
+      "recipes": [],
+      "dlc": true
+    },
+    {
+      "enum": "kAsh",
+      "display": "Ash",
+      "id": 900903,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kWood",
+          "kBurn"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kIvy",
+      "display": "Ivy",
+      "id": 900904,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kWood",
+          "kPoison"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kFruit",
+      "display": "Fruit",
+      "id": 900905,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kWood",
+          "kCell"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kRot",
+      "display": "Rot",
+      "id": 900906,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kWater",
+          "kWood"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kIronwood",
+      "display": "Ironwood",
+      "id": 900907,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kHeavy",
+          "kWood"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kBeast",
+      "display": "Beast",
+      "id": 900908,
+      "merged": false,
+      "req_level": "kSpire",
+      "min_version": 0,
+      "recipes": [],
+      "dlc": true
+    },
+    {
+      "enum": "kWerewolf",
+      "display": "Werewolf",
+      "id": 900909,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kBeast",
+          "kVampire"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kWolfpack",
+      "display": "Wolfpack",
+      "id": 900910,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kBeast",
+          "kBroodMother"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kKaiju",
+      "display": "Kaiju",
+      "id": 900911,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kBeast",
+          "kEarthquake"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kHedgehog",
+      "display": "Hedgehog",
+      "id": 900912,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kBeast",
+          "kBleed"
+        ]
+      ],
+      "dlc": true
+    },
+    {
+      "enum": "kThunderbird",
+      "display": "Thunderbird",
+      "id": 900913,
+      "merged": true,
+      "req_level": null,
+      "min_version": 0,
+      "recipes": [
+        [
+          "kLightning",
+          "kBeast"
+        ]
+      ],
+      "dlc": true
     }
   ]
 }

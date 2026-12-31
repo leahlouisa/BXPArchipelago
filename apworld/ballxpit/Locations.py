@@ -1,6 +1,4 @@
-import json
 from dataclasses import dataclass
-from importlib import resources
 from typing import Dict
 
 from BaseClasses import Location
@@ -10,9 +8,8 @@ from .BlueprintPools import BLUEPRINT_POOLS_BY_LEVEL
 from .CharHousing import CHAR_HOUSING_HOME_LEVEL_GUESS, CHAR_HOUSING_NONPOOLED
 from .Items import ELEVATOR_UPGRADE_COUNT, LAND_EXPANSION_COUNT, building_enum_to_id
 
-_game_data = json.loads(
-    (resources.files(__package__) / "game_data.json").read_text(encoding="utf-8-sig")
-)
+# Base game only - DLC entries and DLC-ingredient recipes are filtered out. See GameData.py.
+from .GameData import BASE as _game_data
 
 LAND_EXPANSION_LOCATION_BASE_ID = 900500
 ELEVATOR_UPGRADE_LOCATION_BASE_ID = 900600
