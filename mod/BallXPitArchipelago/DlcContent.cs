@@ -212,6 +212,12 @@ internal static class CrystalCounter
     private static float _lengthenedTo = float.NaN;
     private static bool _loggedFailure;
 
+    /// <summary>Whether the mod switched this BaseUI's counter on (so the backing is ours to lengthen).</summary>
+    private static bool _shownByUs;
+
+    /// <summary>The counter spacing measured on the previous tick - see TryLengthen.</summary>
+    private static float _lastSpacing = float.NaN;
+
     internal static void Tick()
     {
         if (ApConnection.Session == null || !DlcContent.InSeed || !DlcContent.OwnsDlc())
@@ -227,6 +233,8 @@ internal static class CrystalCounter
             {
                 _uiSeen = ui.Pointer;
                 _lengthenedTo = float.NaN;
+                _shownByUs = false;
+                _lastSpacing = float.NaN;
             }
 
             var texts = ui.TxtResources;
@@ -240,22 +248,29 @@ internal static class CrystalCounter
                     gem = t;
             }
 
-            if (gem == null || gem.gameObject.activeSelf)
+            if (gem == null)
                 return;
 
-            gem.gameObject.SetActive(true);
+            if (!gem.gameObject.activeSelf)
+            {
+                gem.gameObject.SetActive(true);
+                _shownByUs = true;
 
-            // A hidden counter doesn't follow resource changes: confirmed live 2026-12-31, starting
-            // crystals granted while it was hidden left it showing the old 54 until the next change
-            // (then it jumped by +600 at once). Run vanilla's own change handler now, the same path a
-            // real change takes, so it catches up (with vanilla's "+N" pop if anything arrived).
-            gem.OnResourceChanged();
+                // A hidden counter doesn't follow resource changes: confirmed live 2026-12-31, starting
+                // crystals granted while it was hidden left it showing the old 54 until the next change
+                // (then it jumped by +600 at once). Run vanilla's own change handler now, the same path a
+                // real change takes, so it catches up (with vanilla's "+N" pop if anything arrived).
+                gem.OnResourceChanged();
+                LocationHooks.Log?.Msg("[CrystalCounter] Showing the crystal counter (hidden by vanilla until the save reaches the DLC).");
+            }
 
+            // Lengthening is separate from switching the counter on, and retried every tick until it
+            // succeeds: right after a save loads the HUD hasn't settled yet (confirmed live 2026-12-31 -
+            // switched on 0.7 s after load, the backing was measured too early, never lengthened, and
+            // nothing retried because the counter was already on).
             var backing = ui.XfmResourceBacking;
-            if (backing != null && texts.Length >= 2 && !UnityEngine.Mathf.Approximately(backing.sizeDelta.y, _lengthenedTo))
-                Lengthen(backing, texts[0].GetComponent<UnityEngine.RectTransform>(), texts[1].GetComponent<UnityEngine.RectTransform>());
-
-            LocationHooks.Log?.Msg("[CrystalCounter] Showing the crystal counter (hidden by vanilla until the save reaches the DLC).");
+            if (_shownByUs && backing != null && texts.Length >= 2 && !UnityEngine.Mathf.Approximately(backing.sizeDelta.y, _lengthenedTo))
+                TryLengthen(backing, texts[0].GetComponent<UnityEngine.RectTransform>(), texts[1].GetComponent<UnityEngine.RectTransform>());
         }
         catch (Exception e)
         {
@@ -267,12 +282,19 @@ internal static class CrystalCounter
         }
     }
 
-    private static void Lengthen(UnityEngine.RectTransform backing, UnityEngine.RectTransform first, UnityEngine.RectTransform second)
+    /// <summary>
+    /// Lengthens the backing once the layout is stable: the counter spacing has to measure the same
+    /// on two consecutive ticks (about 0.5 s apart), so a HUD still re-spacing itself for the fifth
+    /// counter or animating in is never measured mid-change.
+    /// </summary>
+    private static void TryLengthen(UnityEngine.RectTransform backing, UnityEngine.RectTransform first, UnityEngine.RectTransform second)
     {
         var worldSpacing = UnityEngine.Mathf.Abs(second.position.x - first.position.x);
         var before = WorldBounds(backing);
         var worldPerUnit = (before.maxX - before.minX) / backing.rect.height;
-        if (worldSpacing <= 0f || worldPerUnit <= 0f)
+        var stable = worldSpacing > 0f && UnityEngine.Mathf.Abs(worldSpacing - _lastSpacing) < 0.01f;
+        _lastSpacing = worldSpacing;
+        if (!stable || worldPerUnit <= 0f)
             return;
 
         var addUnits = worldSpacing / worldPerUnit;
@@ -290,6 +312,9 @@ internal static class CrystalCounter
         var after = WorldBounds(backing);
         backing.position += new UnityEngine.Vector3(before.maxX - after.maxX, 0f, 0f);
         _lengthenedTo = backing.sizeDelta.y;
+        LocationHooks.Log?.Msg(
+            $"[CrystalCounter] Lengthened the resource panel by {addUnits:F1} units (counter spacing {worldSpacing:F2}, " +
+            $"{worldPerUnit:F3} world/unit) to {_lengthenedTo:F1}.");
     }
 
     private static (float minX, float maxX) WorldBounds(UnityEngine.RectTransform rt)
