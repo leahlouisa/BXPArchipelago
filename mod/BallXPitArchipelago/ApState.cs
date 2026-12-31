@@ -44,6 +44,23 @@ public class ApState
 
     public int PendingFusers { get; set; }
 
+    /// <summary>
+    /// Every location check this seed has ever sent. A check is written here before it's sent and
+    /// stays here, so on each connect ResendUnconfirmedChecks can re-send any the server doesn't
+    /// have. Without this, a check written into a dead socket is lost for good, because the
+    /// library marks it checked locally and most triggers (building a house, a first clear) never
+    /// fire again. Confirmed live 2026-12-31: the host PC slept mid-run, and the Deck's level clear,
+    /// trophy and house checks were logged as sent but never reached the server.
+    /// Reset on a new seed, because location ids only mean anything within one seed's save.
+    /// </summary>
+    public HashSet<long> SentLocationIds { get; set; } = new();
+
+    /// <summary>
+    /// Checks made with no session at all (a Reconnect attempt failed), kept by name because
+    /// there's no session to turn a name into an id. Sent and cleared on the next connect to this seed.
+    /// </summary>
+    public HashSet<string> UnsentLocationNames { get; set; } = new();
+
     private static string PathFor(string slot)
     {
         // MelonLoader's UserData folder, not next to the DLL in Mods\ - see ApConfig.cs's

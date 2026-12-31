@@ -79,7 +79,10 @@ internal static class LocationHooks
         var session = ApConnection.Session;
         if (session == null)
         {
-            Log?.Warning($"Would send location check '{locationName}' but not connected to Archipelago.");
+            if (ItemReceiver.RecordUnsentCheck(locationName))
+                Log?.Warning($"Not connected - kept location check '{locationName}' to send when you reconnect.");
+            else
+                Log?.Warning($"Would send location check '{locationName}' but not connected to Archipelago.");
             return;
         }
 
@@ -113,6 +116,13 @@ internal static class LocationHooks
         // from there raced the main thread's own logging, and MelonLoader's log then ran lines
         // together and dropped some (confirmed live 2026-12-31: a burst of checks at connect
         // swallowed the "[StartingResources] Granted" line entirely).
+        // Recorded before sending, so a check that never arrives is re-sent on the next connect.
+        ItemReceiver.RecordSentCheck(id);
+        if (!ApConnection.IsLive)
+        {
+            Log?.Warning($"Connection lost - kept location check '{locationName}' to send when you reconnect.");
+            return;
+        }
         session.Locations.CompleteLocationChecksAsync(id).ContinueWith((System.Threading.Tasks.Task t) =>
         {
             if (t.IsFaulted)
@@ -129,6 +139,9 @@ internal static class LocationHooks
 
     /// <summary>Log lines produced off the main thread, written by FlushBackgroundLog.</summary>
     private static readonly System.Collections.Concurrent.ConcurrentQueue<(bool warning, string text)> BackgroundLog = new();
+
+    /// <summary>Queues a log line from a background thread; FlushBackgroundLog writes it.</summary>
+    internal static void LogFromBackground(bool warning, string text) => BackgroundLog.Enqueue((warning, text));
 
     /// <summary>Call from Mod.OnUpdate (the main thread): writes out lines queued by background threads.</summary>
     internal static void FlushBackgroundLog()

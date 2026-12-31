@@ -81,7 +81,17 @@ public class ApGui : MonoBehaviour
         GUILayout.BeginVertical("box");
         GUILayout.Label("Ball X Pit Archipelago");
 
-        if (connected)
+        if (connected && ApConnection.ConnectionLost)
+        {
+            GUILayout.Label($"Connection lost! ({_slot})");
+            GUILayout.Label("Checks you make are kept and sent when you reconnect.");
+            if (GUILayout.Button("Reconnect"))
+            {
+                ApConnection.Disconnect();
+                TryConnect();
+            }
+        }
+        else if (connected)
         {
             GUILayout.Label($"Connected as {_slot}");
             if (GUILayout.Button("Disconnect"))
@@ -101,7 +111,8 @@ public class ApGui : MonoBehaviour
                 TryConnect();
         }
 
-        if (!string.IsNullOrEmpty(_status))
+        // The status line still says "Connected!" from the last connect, so hide it while lost.
+        if (!string.IsNullOrEmpty(_status) && !(connected && ApConnection.ConnectionLost))
             GUILayout.Label(_status);
 
         GUILayout.EndVertical();

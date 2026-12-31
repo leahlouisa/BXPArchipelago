@@ -35,6 +35,7 @@ public class Mod : MelonMod
             return;
 
         LocationHooks.FlushBackgroundLog();
+        ApConnection.Tick(LoggerInstance);
         LocationHooks.PollForChanges();
 
 #if DEBUG

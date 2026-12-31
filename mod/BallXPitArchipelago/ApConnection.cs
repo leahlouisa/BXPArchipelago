@@ -21,6 +21,35 @@ public static class ApConnection
     public static DeathLinkService DeathLinkService { get; private set; }
     public static bool DeathLinkEnabled { get; private set; }
 
+    /// <summary>
+    /// The connection died while Session was still set: the server went away, the network
+    /// dropped, or the host PC slept. Session stays set, so slot data and the mod's patches keep
+    /// working for the rest of the run. Checks made meanwhile are recorded and re-sent on
+    /// reconnect (see ApState.SentLocationIds). Before this existed the player got no warning at
+    /// all (confirmed live 2026-12-31, the host PC slept).
+    /// </summary>
+    public static bool ConnectionLost { get; private set; }
+
+    private static volatile string _lostReason;
+
+    /// <summary>Connected and the connection is still alive, so a check sent now can arrive.</summary>
+    public static bool IsLive => Session != null && !ConnectionLost && _lostReason == null && Session.Socket.Connected;
+
+    /// <summary>Call from Mod.OnUpdate (the main thread): reports a lost connection once.</summary>
+    public static void Tick(MelonLogger.Instance log)
+    {
+        if (Session == null || ConnectionLost)
+            return;
+        var reason = _lostReason;
+        if (reason == null && Session.Socket.Connected)
+            return;
+
+        ConnectionLost = true;
+        log.Warning($"Lost the connection to Archipelago ({reason ?? "socket no longer connected"}). " +
+                    "Checks made from now on are kept and sent when you reconnect.");
+        ApGui.ShowToast("Lost connection to Archipelago! Reconnect from the AP panel - checks you make meanwhile are kept.");
+    }
+
     /// <summary>Attempts to connect. Returns null on success, or an error message to show the player.</summary>
     public static string Connect(ApConfig config, MelonLogger.Instance log)
     {
@@ -64,6 +93,19 @@ public static class ApConnection
         }
 
         Session = session;
+        ConnectionLost = false;
+        _lostReason = null;
+        // Both events fire on the socket's own thread, so they only set a flag; Tick reports it
+        // on the main thread. They check that this session is still the current one, so closing
+        // an old session (Disconnect, or a Reconnect) isn't reported as a lost connection.
+        session.Socket.SocketClosed += reason =>
+        {
+            if (Session == session) _lostReason = string.IsNullOrEmpty(reason) ? "the connection closed" : reason;
+        };
+        session.Socket.ErrorReceived += (e, message) =>
+        {
+            if (Session == session) _lostReason = message ?? e?.Message ?? "socket error";
+        };
         SlotName = config.Slot;
         var success = (LoginSuccessful)result;
         SlotData = success.SlotData;
@@ -94,6 +136,7 @@ public static class ApConnection
         // thread. Mod.OnUpdate() polls ItemReceiver.RetryPending() on the main thread
         // instead, so CatchUp here just establishes the state - it'll pick up from here.
         ItemReceiver.CatchUp(session.Items, config.Slot, session.RoomState.Seed, log);
+        ItemReceiver.ResendUnconfirmedChecks(session);
 
         session.MessageLog.OnMessageReceived += ItemSendNotifier.OnMessageReceived;
 
@@ -143,7 +186,18 @@ public static class ApConnection
         SlotName = null;
         SlotData = null;
 
-        Session.Socket.DisconnectAsync();
+        var closing = Session;
         Session = null;
+        ConnectionLost = false;
+        _lostReason = null;
+        // Can fault on a socket that's already dead; nothing to do about that, so observe it.
+        try
+        {
+            closing.Socket.DisconnectAsync().ContinueWith((System.Threading.Tasks.Task t) => { _ = t.Exception; });
+        }
+        catch (Exception)
+        {
+            // Already dead; nothing to close.
+        }
     }
 }

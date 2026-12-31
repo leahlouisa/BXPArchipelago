@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Archipelago.MultiClient.Net;
 using Archipelago.MultiClient.Net.Helpers;
 using Archipelago.MultiClient.Net.Models;
 using Il2Cpp;
@@ -85,9 +86,75 @@ public static class ItemReceiver
             // carrying these over would hand out the old seed's debt on top of the new seed's.
             _state.PendingLevelUps = 0;
             _state.PendingFusers = 0;
+            _state.SentLocationIds.Clear();
+            _state.UnsentLocationNames.Clear();
         }
 
         Drain(items);
+    }
+
+    /// <summary>Records a check as sent (see ApState.SentLocationIds). Main thread only.</summary>
+    internal static void RecordSentCheck(long id)
+    {
+        if (_state == null || !_state.SentLocationIds.Add(id))
+            return;
+        _state.Save();
+    }
+
+    /// <summary>
+    /// Keeps a check made with no session, if this launch has connected before (so the slot's
+    /// state is loaded). Returns false if there's nowhere to keep it. Main thread only.
+    /// </summary>
+    internal static bool RecordUnsentCheck(string locationName)
+    {
+        if (_state == null)
+            return false;
+        if (_state.UnsentLocationNames.Add(locationName))
+            _state.Save();
+        return true;
+    }
+
+    /// <summary>
+    /// Call right after CatchUp on every connect: re-sends any check this seed has sent that the
+    /// server doesn't list as checked, e.g. one lost to a connection that died without either side
+    /// noticing (see ApState.SentLocationIds). Re-sending a check the server already has does nothing.
+    /// </summary>
+    internal static void ResendUnconfirmedChecks(ArchipelagoSession session)
+    {
+        if (_state == null || session == null)
+            return;
+
+        // CatchUp has already cleared these if this is a different seed.
+        if (_state.UnsentLocationNames.Count > 0)
+        {
+            foreach (var name in _state.UnsentLocationNames)
+            {
+                var id = session.Locations.GetLocationIdFromName(ApConnection.GameName, name);
+                if (id >= 0)
+                    _state.SentLocationIds.Add(id);
+                else
+                    _log?.Warning($"Dropping kept check '{name}': not a location in this seed.");
+            }
+            _state.UnsentLocationNames.Clear();
+            _state.Save();
+        }
+
+        if (_state.SentLocationIds.Count == 0)
+            return;
+
+        var confirmed = new HashSet<long>(session.Locations.AllLocationsChecked);
+        var missing = _state.SentLocationIds.Where(id => !confirmed.Contains(id)).ToArray();
+        if (missing.Length == 0)
+            return;
+
+        var names = string.Join(", ", missing.Select(id =>
+            session.Locations.GetLocationNameFromId(id, ApConnection.GameName) ?? id.ToString()));
+        _log?.Msg($"Re-sending {missing.Length} check(s) the server never received: {names}");
+        session.Locations.CompleteLocationChecksAsync(missing).ContinueWith((System.Threading.Tasks.Task t) =>
+            LocationHooks.LogFromBackground(t.IsFaulted,
+                t.IsFaulted
+                    ? $"Failed to re-send {missing.Length} check(s): {t.Exception?.GetBaseException().Message ?? "unknown error"}"
+                    : $"Re-sent {missing.Length} check(s)."));
     }
 
     private static void Drain(IReceivedItemsHelper items)
