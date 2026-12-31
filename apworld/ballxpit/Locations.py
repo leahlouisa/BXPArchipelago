@@ -189,7 +189,7 @@ def active_ball_location_names(world) -> list:
 # the option is on. Appended after every base location, so the base table's order is untouched.
 # ---------------------------------------------------------------------------------------------
 from .Balls import DLC_BALL_DISPLAY, DLC_BALL_ID, DLC_BASE_BALL_ENUMS, DLC_EVOLVED_BALL_ENUMS  # noqa: E402
-from .BlueprintPools import DLC_BLUEPRINT_POOLS_BY_LEVEL, DLC_TROPHY_BUILDING_BY_LEVEL  # noqa: E402
+from .BlueprintPools import DLC_BLUEPRINT_POOLS_BY_LEVEL, DLC_SEED_TROPHY_BUILDING_BY_LEVEL  # noqa: E402
 from .GameData import DLC as _dlc_data  # noqa: E402
 from .Items import building_enum_to_display  # noqa: E402
 
@@ -216,8 +216,10 @@ for _level_enum, _buildings in DLC_BLUEPRINT_POOLS_BY_LEVEL.items():
         location_table[_loc_name] = LocationData(building_enum_to_id[_building_enum])
         dlc_blueprint_pool_location_names[_building_enum] = _loc_name
 
+# Sewers/Alleys/Castle trophies plus the Void Trophy; the Outstretched Trophy is the DLC seed's
+# placeholder, so it's no location (see BlueprintPools.py).
 dlc_trophy_location_names = []
-for _building_enum in DLC_TROPHY_BUILDING_BY_LEVEL.values():
+for _building_enum in DLC_SEED_TROPHY_BUILDING_BY_LEVEL.values():
     _name = f"Blueprint: {building_enum_to_display[_building_enum]}"
     location_table[_name] = LocationData(building_enum_to_id[_building_enum])
     dlc_trophy_location_names.append(_name)

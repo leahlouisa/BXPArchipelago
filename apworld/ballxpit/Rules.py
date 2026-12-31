@@ -4,7 +4,7 @@ from .Balls import required_access_by_ball, required_access_by_dlc_ball
 from .BlueprintPools import (
     BLUEPRINT_POOLS_BY_LEVEL,
     DLC_BLUEPRINT_POOLS_BY_LEVEL,
-    DLC_TROPHY_BUILDING_BY_LEVEL,
+    DLC_SEED_TROPHY_BUILDING_BY_LEVEL,
     TROPHY_BUILDING_BY_LEVEL,
 )
 from .CharHousing import (
@@ -550,8 +550,9 @@ def _set_dlc_rules(world) -> None:
                 )
             previous_item = f"Blueprint: {building_enum_to_display[building_enum]}"
 
-    # Trophies
-    for level_enum, building_enum in DLC_TROPHY_BUILDING_BY_LEVEL.items():
+    # Trophies: the Sewers/Alleys/Castle ones, and the Void Trophy (kMoon's position, 7) in place of
+    # the Outstretched one, which is this seed's placeholder (see BlueprintPools.py).
+    for level_enum, building_enum in DLC_SEED_TROPHY_BUILDING_BY_LEVEL.items():
         location = multiworld.get_location(f"Blueprint: {building_enum_to_display[building_enum]}", player)
         location.access_rule = lambda state, n=positions[level_enum]: state.has(
             PROGRESSIVE_LEVEL_ACCESS_ITEM_NAME, player, n

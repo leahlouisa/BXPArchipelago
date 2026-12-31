@@ -24,6 +24,7 @@ from .Items import (
     land_expansion_filler_item_names,
     padding_filler_item_names,
 )
+from .BlueprintPools import BLUEPRINT_PLACEHOLDER, DLC_BLUEPRINT_PLACEHOLDER
 from .Locations import (
     blueprint_pool_location_names,
     char_housing_location_names,
@@ -282,6 +283,11 @@ class BallXPitWorld(World):
             # Whether this seed includes the Ballbylon Rise DLC. The mod checks it against the
             # game's own ownership flag, and gates the DLC's levels, checks and items on it.
             "ballbylon_rise": bool(self.options.ballbylon_rise),
+            # Which building the mod uses as the blueprint chain's placeholder sentinel - the Void
+            # Trophy without the DLC, the Outstretched Trophy with it (see BlueprintPools.py).
+            "blueprint_placeholder": (
+                DLC_BLUEPRINT_PLACEHOLDER if self.options.ballbylon_rise else BLUEPRINT_PLACEHOLDER
+            ),
             # The standalone starting_* options - granted once per seed, like jumpstart_resources
             # and on top of it. Always present, all zeros when unused.
             "starting_resources": {

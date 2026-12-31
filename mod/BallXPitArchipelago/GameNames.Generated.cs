@@ -149,6 +149,7 @@ internal static partial class GameNames
         { BuildingType.kSoupKitchen, "Soup Kitchen" },
         { BuildingType.kStaffsQuarters, "Circus Tent" },
         { BuildingType.kCopperCottage, "Copper Cottage" },
+        { BuildingType.kMoonIdol, "Void Trophy" },
     };
 
     internal static readonly System.Collections.Generic.Dictionary<LevelType, string> LevelNames = new()

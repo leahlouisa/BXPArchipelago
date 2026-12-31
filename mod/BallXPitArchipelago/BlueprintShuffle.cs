@@ -10,9 +10,12 @@ namespace BallXPitArchipelago;
 /// <summary>
 /// Applies the per-level blueprint discovery chain the apworld computed during generation
 /// (see Rules.py/BlueprintPools.py). Every position in every level's chain is represented
-/// in InfoDB.I.BlueprintsByLevel by a single shared placeholder building - Void Trophy
-/// (BuildingType.kMoonIdol), permanently and unconditionally suppressed in
-/// LocationHooks.cs - rather than by the real building assigned to that position.
+/// in InfoDB.I.BlueprintsByLevel by a single shared placeholder building - the trophy of the very
+/// last level, permanently and unconditionally suppressed in LocationHooks.cs - rather than by the
+/// real building assigned to that position. That's the Void Trophy (kMoonIdol), or in a Ballbylon
+/// Rise seed the Outstretched Trophy (kSpireIdol), which frees the Void Trophy to be a normal check
+/// (slot data "blueprint_placeholder"; see the apworld's BlueprintPools.py and Placeholder below).
+/// Most comments here say "Void Trophy" for the placeholder; they mean whichever one this seed uses.
 ///
 /// Why: vanilla's "next undiscovered blueprint for this level" logic walks each level's
 /// list sequentially, skipping any entry whose HasBlueprint flag is already true. That flag
@@ -67,6 +70,44 @@ internal static class BlueprintShuffle
     private static bool _applied;
     private static bool _charHousingApplied;
     private static BuildingInfo _voidTrophyInfo;
+
+    /// <summary>
+    /// The placeholder building for this seed: slot data "blueprint_placeholder", or the Void Trophy
+    /// when absent (seeds from before the DLC). See the class summary.
+    /// </summary>
+    internal static BuildingType Placeholder { get; private set; } = BuildingType.kMoonIdol;
+
+    /// <summary>
+    /// Whether a grant of this building is the placeholder - the one building that must never be
+    /// granted for real. While not connected, the seed isn't known, so BOTH candidates count: one
+    /// real grant during unconnected play (e.g. beating the last level with the mod merely installed)
+    /// would flip HasBlueprint for good and desync every chain the next time AP is used. The cost is
+    /// that unconnected play with the mod installed never earns either trophy, which was already true
+    /// of the Void Trophy before the DLC.
+    /// </summary>
+    internal static bool IsPlaceholder(BuildingType bt) =>
+        ApConnection.Session == null
+            ? bt is BuildingType.kMoonIdol or BuildingType.kSpireIdol
+            : bt == Placeholder;
+
+    /// <summary>Call at connect, before ApplyFromSlotData.</summary>
+    internal static void ApplyPlaceholderFromSlotData(Dictionary<string, object> slotData)
+    {
+        var placeholder = BuildingType.kMoonIdol;
+        if (slotData != null && slotData.TryGetValue("blueprint_placeholder", out var raw) && raw != null)
+        {
+            if (!Enum.TryParse(raw.ToString(), out placeholder))
+            {
+                LocationHooks.Log?.Warning($"[BlueprintShuffle] unknown blueprint_placeholder '{raw}' - using kMoonIdol.");
+                placeholder = BuildingType.kMoonIdol;
+            }
+        }
+
+        if (placeholder != Placeholder)
+            _voidTrophyInfo = null;
+        Placeholder = placeholder;
+        LocationHooks.Log?.Msg($"[BlueprintShuffle] Blueprint chain placeholder: {Placeholder} ({GameNames.BuildingDisplay(Placeholder)}).");
+    }
     private static BlueprintChainState _chainState;
 
     /// <summary>
@@ -158,7 +199,7 @@ internal static class BlueprintShuffle
 
         if (!TryFindVoidTrophy())
         {
-            LocationHooks.Log?.Warning("[BlueprintShuffle] Void Trophy (kMoonIdol) not found in InfoDB.I.Buildings yet - will retry.");
+            LocationHooks.Log?.Warning($"[BlueprintShuffle] Placeholder {Placeholder} not found in InfoDB.I.Buildings yet - will retry.");
             return;
         }
 
@@ -255,7 +296,7 @@ internal static class BlueprintShuffle
         // a building's chain position can be reassigned away from its original home level, so its
         // real identity has to be unreachable everywhere; and since the slot a level's placeholder
         // goes into is no longer that level's own ordinal slot (see SlotIndexFor), "the level's
-        // list" is not a meaningful unit to strip any more. Idempotent across retries - kMoonIdol is
+        // list" is not a meaningful unit to strip any more. Idempotent across retries - the placeholder is
         // never pool-eligible, so an already-inserted placeholder always survives this.
         for (var i = 0; i < byLevel.Length; i++)
         {
@@ -483,7 +524,7 @@ internal static class BlueprintShuffle
             if (list == null)
                 continue;
 
-            if (list.Count > 0 && list[0] != null && list[0].Type == BuildingType.kMoonIdol)
+            if (list.Count > 0 && list[0] != null && list[0].Type == Placeholder)
                 list.RemoveAt(0);
 
             if (_pending.TryGetValue(level, out var queue) && queue.Count > 0)
@@ -510,7 +551,7 @@ internal static class BlueprintShuffle
 
         for (var i = 0; i < list.Count; i++)
         {
-            if (list[i] != null && list[i].Type == BuildingType.kMoonIdol)
+            if (list[i] != null && list[i].Type == Placeholder)
                 return;
         }
 
@@ -550,7 +591,7 @@ internal static class BlueprintShuffle
 
         for (var i = 0; i < buildings.Length; i++)
         {
-            if (buildings[i] != null && buildings[i].Type == BuildingType.kMoonIdol)
+            if (buildings[i] != null && buildings[i].Type == Placeholder)
             {
                 _voidTrophyInfo = buildings[i];
                 return true;

@@ -263,7 +263,7 @@ internal static class DebugBlueprintSourceProbe
     /// </summary>
     private static void DumpDroppability()
     {
-        Report(BuildingType.kMoonIdol, "VOID_TROPHY_PLACEHOLDER");
+        Report(BlueprintShuffle.Placeholder, "PLACEHOLDER");
         foreach (var bt in NonPooledCharHousing)
             Report(bt, "NONPOOLED_CHARHOUSING");
     }

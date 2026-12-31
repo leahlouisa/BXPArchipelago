@@ -82,6 +82,7 @@ public static class ApConnection
         DlcContent.ApplyFromSlotData(success.SlotData);
         LevelUnlockOrder.ApplyFromSlotData(success.SlotData);
         BlueprintShuffle.ApplyLocationNameOverrides(success.SlotData);
+        BlueprintShuffle.ApplyPlaceholderFromSlotData(success.SlotData);
         BlueprintShuffle.ApplyFromSlotData(success.SlotData, config.Slot, session.RoomState.Seed);
         BlueprintShuffle.PopulateCharHousingBuildings();
         EconomyOptions.ApplyFromSlotData(success.SlotData);

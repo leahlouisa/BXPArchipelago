@@ -142,7 +142,7 @@ class BallbylonRise(Toggle):
     """
     Includes the Ballbylon Rise DLC. You must own it, and have it enabled in Steam.
 
-    Adds the DLC's 4 levels, 8 characters and 20 buildings to the seed as items and checks, plus
+    Adds the DLC's 4 levels, 8 characters and buildings to the seed as items and checks, plus
     Crystal filler. The DLC levels come after the base game, in their fixed order: 4 more copies of
     Progressive Level Access open the Flooded Sewers, Shadowed Alleys, Castle Ramparts and
     Outstretched Spire, one by one, after the Vast Void.
@@ -153,6 +153,11 @@ class BallbylonRise(Toggle):
     it. Pick all_levels_with_dlc or evosanity_with_dlc to make it part of the goal.
 
     The DLC's 24 balls only get evosanity checks with one of the DLC goals.
+
+    Trophies: without the DLC, the Void Trophy is never an item or a check (the mod uses it behind
+    the scenes). With the DLC on, the Outstretched Trophy, from the very last DLC level, takes over
+    that role, and the Void Trophy becomes an ordinary check (beat the Vast Void) and item, whatever
+    your goal.
     """
     display_name = "Ballbylon Rise"
 

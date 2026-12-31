@@ -96,8 +96,7 @@ TROPHY_BUILDING_BY_LEVEL = {
 # Captured live from InfoDB.I.BlueprintsByLevel[8..11] ([BPDUMP], 2026-12-30), identical on a
 # DLC-owning and a non-owning game, in vanilla's own order. All 16 are ordinary pooled blueprints;
 # the 8 DLC character houses among them are ordinary pool entries too, so the DLC has nothing like
-# the base game's CHAR_HOUSING_NONPOOLED. Unlike the base game there's no excluded trophy: all 4
-# DLC trophies (kSewersIdol..kSpireIdol) are real one-time completion rewards.
+# the base game's CHAR_HOUSING_NONPOOLED.
 DLC_BLUEPRINT_POOLS_BY_LEVEL = {
     "kSewers": ["kCrystalMonolith", "kUnwalledGarden", "kChiseledDwelling", "kFloatingFortress"],
     "kAlleys": ["kCrystalCavern", "kFurnace", "kFloatingFortress2", "kCopperCottage"],
@@ -113,4 +112,20 @@ DLC_TROPHY_BUILDING_BY_LEVEL = {
     "kAlleys": "kAlleysIdol",
     "kCastle": "kCastleIdol",
     "kSpire": "kSpireIdol",
+}
+
+# The building the mod uses as the blueprint chain's placeholder sentinel (see BlueprintShuffle.cs):
+# the trophy of the very last level, the one building a player never needs. Without the DLC that's
+# the Void Trophy. With ballbylon_rise on - whatever the goal - it's the Outstretched Trophy, and the
+# Void Trophy becomes an ordinary trophy check and item instead. Leah's call (2026-12-31): a player
+# who goals without releasing may keep playing for others, and the Void Trophy's small bonus comes
+# far earlier than the Spire's. The mod reads which one from slot data ("blueprint_placeholder").
+BLUEPRINT_PLACEHOLDER = "kMoonIdol"
+DLC_BLUEPRINT_PLACEHOLDER = "kSpireIdol"
+
+# The trophy checks a DLC seed adds on top of TROPHY_BUILDING_BY_LEVEL: every DLC trophy except the
+# placeholder, plus the Void Trophy it frees up.
+DLC_SEED_TROPHY_BUILDING_BY_LEVEL = {
+    "kMoon": "kMoonIdol",
+    **{lvl: b for lvl, b in DLC_TROPHY_BUILDING_BY_LEVEL.items() if b != DLC_BLUEPRINT_PLACEHOLDER},
 }

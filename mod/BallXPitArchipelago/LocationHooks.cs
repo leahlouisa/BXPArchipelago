@@ -349,6 +349,9 @@ internal static class SuppressibleBuildingTypes
         // buildings to vanilla otherwise.
         BuildingType.kSewersIdol, BuildingType.kAlleysIdol, BuildingType.kCastleIdol,
         BuildingType.kSpireIdol,
+        // The Void Trophy is a normal trophy in a Ballbylon Rise seed, where the Outstretched Trophy
+        // is the placeholder instead. In any other seed it's the placeholder and never gets here.
+        BuildingType.kMoonIdol,
     };
 
     internal static bool Contains(BuildingType bt) =>
@@ -374,7 +377,9 @@ internal static class GainBlueprintLocationPatch
         // to true, and since vanilla skips anything already-owned, every level's discovery
         // chain would desync at once, forever, the next time AP is actually used. No check
         // is sent for it either way; it isn't a real location any more.
-        if (bt == BuildingType.kMoonIdol)
+        // The placeholder is the Void Trophy, or in a Ballbylon Rise seed the Outstretched Trophy -
+        // see BlueprintShuffle.Placeholder/IsPlaceholder, which also covers the not-connected case.
+        if (BlueprintShuffle.IsPlaceholder(bt))
         {
             if (ApConnection.Session != null)
                 BlueprintShuffle.HandleVoidTrophyGrant();

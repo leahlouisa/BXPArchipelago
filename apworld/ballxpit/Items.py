@@ -329,7 +329,12 @@ for _c in _dlc_data["characters"]:
 # Blueprints: the 16 pooled ones are progression for the same chain reason as the base pools (and
 # the 8 DLC houses among them also gate their character's location). The 4 DLC trophies have
 # nothing depending on them, so they stay useful.
-for _b in _dlc_data["buildings"]:
+from .BlueprintPools import DLC_BLUEPRINT_PLACEHOLDER  # noqa: E402
+
+# The DLC placeholder trophy is never an item (see BlueprintPools.py). The Void Trophy, tagged dlc in
+# game_data.json for exactly this reason, is an ordinary useful one in its place.
+_dlc_item_buildings = [b for b in _dlc_data["buildings"] if b["enum"] != DLC_BLUEPRINT_PLACEHOLDER]
+for _b in _dlc_item_buildings:
     _classification = (
         ItemClassification.progression
         if _b["enum"] in _DLC_POOLED_BUILDING_ENUMS
@@ -357,7 +362,7 @@ DLC_PROGRESSIVE_LEVEL_ACCESS_COUNT = len(_dlc_data["levels"])
 DLC_ELEVATOR_GATING_CHARACTER_COUNT = 8
 
 dlc_character_item_names = [f"Character: {c['display']}" for c in _dlc_data["characters"]]
-dlc_blueprint_item_names = [f"Blueprint: {b['display']}" for b in _dlc_data["buildings"]]
+dlc_blueprint_item_names = [f"Blueprint: {b['display']}" for b in _dlc_item_buildings]
 
 # Name/id lookups for DLC enums, merged into the existing tables. Lookups only - every list above
 # that drives what a seed contains was built before this point, from base data alone.
