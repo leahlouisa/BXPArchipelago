@@ -283,6 +283,11 @@ internal static class UnlockCharLocationPatch
         if (ApConnection.Session == null || ItemReceiver.IsApplyingItem)
             return true;
 
+        // A Ballbylon Rise character in a seed without the DLC: no location, no item - vanilla
+        // unlocks it. Without this, a DLC owner never got DLC characters at all (see DlcContent).
+        if (DlcContent.LeaveVanilla(ct))
+            return true;
+
         LocationHooks.SendCheck($"Character: {GameNames.CharacterDisplay(ct)}");
         return false;
     }
@@ -348,6 +353,12 @@ internal static class GainBlueprintLocationPatch
         if (ApConnection.Session == null || ItemReceiver.IsApplyingItem)
             return true;
 
+        // A Ballbylon Rise building in a seed without the DLC: vanilla grants it. (Already true
+        // today only because GameNames predates the DLC and doesn't list these - this makes it
+        // explicit, so it stays true once GameNames does.)
+        if (DlcContent.LeaveVanilla(bt))
+            return true;
+
         // BuildingType has enum values with no confirmed real building behind them (unused/
         // cut content - see GameNames.cs). Only intercept the ones we've verified are real
         // and part of the randomizer; anything else is ignored (vanilla already runs as-is).
@@ -390,6 +401,11 @@ internal static class LevelSelectItemInitLockedPatch
 
         if (ngPlus != 0 || inf == null)
             return true; // NG+ levels are out of v1 scope - leave vanilla behavior alone.
+
+        // A DLC level in a seed without the DLC isn't in the unlock order at all - leave it to
+        // vanilla's own chant/DLC-elevator gating (see DlcContent).
+        if (DlcContent.LeaveVanilla(inf.Type))
+            return true;
 
         var unlocked = LevelUnlockOrder.IsReachable(inf.Type);
         LocationHooks.Log?.Msg(
@@ -446,6 +462,11 @@ internal static class LevelSelectItemInitPatch
         if (ngPlus != 0 || inf == null)
             return true;
 
+        // A DLC level in a seed without the DLC: never in the unlock order, so IsReachable says
+        // no and this used to force every DLC tile locked for DLC owners (see DlcContent).
+        if (DlcContent.LeaveVanilla(inf.Type))
+            return true;
+
         if (LevelUnlockOrder.IsReachable(inf.Type))
             return true;
 
@@ -492,6 +513,9 @@ internal static class LevelSelectItemBlueprintCountPatch
         if (ApConnection.Session == null || inf == null || ngPlus != 0)
             return;
 
+        if (DlcContent.LeaveVanilla(inf.Type))
+            return;
+
         if (!LevelUnlockOrder.IsReachable(inf.Type))
             return;
 
@@ -517,9 +541,16 @@ internal static class LevelSelectItemBlueprintCountPatch
 [HarmonyPatch(typeof(BaseMgr), nameof(BaseMgr.RunElevatorUpgrade))]
 internal static class RunElevatorUpgradeLocationPatch
 {
-    private static void Postfix()
+    private static void Postfix(bool isDLC)
     {
         if (ApConnection.Session == null)
+            return;
+
+        // The Ballbylon Rise DLC elevator runs through the same method. It used to fall through to
+        // the base ElevatorLvl below and re-send an already-sent base check. DLC elevator checks
+        // are their own locations ("DLC Elevator Upgrade #n"), handled separately once the mod
+        // supports the DLC; until then a DLC upgrade sends nothing.
+        if (isDLC)
             return;
 
         var n = MetaSaveData.I?.ElevatorLvl ?? 0;

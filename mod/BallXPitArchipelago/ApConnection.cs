@@ -78,6 +78,8 @@ public static class ApConnection
         // BlueprintsByLevel slot vanilla will actually read for each level (see
         // BlueprintShuffle.SlotIndexFor). It retries on the next tick if this is out of order, but
         // there's no reason to make it wait.
+        // Before anything that patches DLC-relevant behaviour reads it (see DlcContent).
+        DlcContent.ApplyFromSlotData(success.SlotData);
         LevelUnlockOrder.ApplyFromSlotData(success.SlotData);
         BlueprintShuffle.ApplyLocationNameOverrides(success.SlotData);
         BlueprintShuffle.ApplyFromSlotData(success.SlotData, config.Slot, session.RoomState.Seed);
