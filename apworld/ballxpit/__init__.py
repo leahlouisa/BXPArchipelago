@@ -1,9 +1,12 @@
 import logging
 
 from BaseClasses import ItemClassification, Tutorial
+from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
 from .Items import (
+    DLC_ELEVATOR_GATING_CHARACTER_COUNT,
+    DLC_PROGRESSIVE_LEVEL_ACCESS_COUNT,
     ELEVATOR_GATING_CHARACTER_COUNT,
     PROGRESSIVE_LEVEL_ACCESS_COUNT,
     PROGRESSIVE_LEVEL_ACCESS_ITEM_NAME,
@@ -11,6 +14,9 @@ from .Items import (
     all_filler_item_names,
     blueprint_item_names,
     character_item_names,
+    dlc_all_filler_item_names,
+    dlc_blueprint_item_names,
+    dlc_character_item_names,
     early_blueprint_item_names,
     elevator_upgrade_filler_item_names,
     item_table,
@@ -18,7 +24,13 @@ from .Items import (
     land_expansion_filler_item_names,
     padding_filler_item_names,
 )
-from .Locations import blueprint_pool_location_names, char_housing_location_names, location_table
+from .Locations import (
+    blueprint_pool_location_names,
+    char_housing_location_names,
+    dlc_blueprint_pool_location_names,
+    dlc_is_goal,
+    location_table,
+)
 from .Options import BallXPitOptions
 from .Regions import create_regions
 from .Rules import set_rules
@@ -49,6 +61,13 @@ class BallXPitWorld(World):
     location_name_to_id = {name: data.code for name, data in location_table.items()}
 
     def generate_early(self) -> None:
+        if dlc_is_goal(self) and not self.options.ballbylon_rise:
+            raise OptionError(
+                f"Ball x Pit: player {self.player_name} has goal: {self.options.goal.current_key}, "
+                f"which needs the Ballbylon Rise DLC - set ballbylon_rise: true (you must own the "
+                f"DLC), or pick all_biomes or evosanity."
+            )
+
         # Soft bias, not a guarantee - see Items.py's early_blueprint_item_names for why
         # these specific buildings. multiworld.early_items[self.player] is already
         # pre-populated (confirmed live, from the player's own YAML early_items option -
@@ -63,8 +82,19 @@ class BallXPitWorld(World):
         # player/seed, matching every other per-seed choice AP makes) rather than fixed in
         # Items.py's static item_table - see that file's comment on why WHICH 5 doesn't
         # matter to Rules.py's access rule, only that some 5 are guaranteed reachable.
+        #
+        # With the DLC on, the 8 DLC characters count too (they earn gears like any other), and
+        # more are needed: the DLC elevator's 8 gears per upgrade mean 7 received characters. With
+        # it off this must stay exactly the call it always was - any change to what self.random is
+        # asked for here would reshuffle every existing kind of seed.
+        if self.options.ballbylon_rise:
+            self.elevator_character_names = character_item_names + dlc_character_item_names
+            gating_count = DLC_ELEVATOR_GATING_CHARACTER_COUNT
+        else:
+            self.elevator_character_names = character_item_names
+            gating_count = ELEVATOR_GATING_CHARACTER_COUNT
         self.progression_character_names = set(
-            self.random.sample(character_item_names, ELEVATOR_GATING_CHARACTER_COUNT)
+            self.random.sample(self.elevator_character_names, gating_count)
         )
 
         # evosanity_jumpstart hands over the 12 evolution-helper buildings up front (see
@@ -85,6 +115,13 @@ class BallXPitWorld(World):
             self.multiworld.push_precollected(self.create_item(name))
 
         self._warn_on_ignored_jumpstart_amounts()
+
+        if self.options.starting_crystals and not self.options.ballbylon_rise:
+            logging.warning(
+                f"Ball x Pit: player {self.player_name} set starting_crystals: "
+                f"{self.options.starting_crystals.value}, but ballbylon_rise is false - crystals only "
+                f"pay for Ballbylon Rise DLC buildings, so they'll be granted but can't be used."
+            )
 
     def _warn_on_ignored_jumpstart_amounts(self) -> None:
         # The jumpstart_*_amount options do nothing unless evosanity_jumpstart is on (see
@@ -139,6 +176,14 @@ class BallXPitWorld(World):
         items += [self.create_item(name) for name in elevator_upgrade_filler_item_names]
         items += [self.create_item(name) for name in padding_filler_item_names]
 
+        if self.options.ballbylon_rise:
+            items += [self.create_item(name) for name in dlc_character_item_names]
+            items += [self.create_item(name) for name in dlc_blueprint_item_names]
+            items += [
+                self.create_item(PROGRESSIVE_LEVEL_ACCESS_ITEM_NAME)
+                for _ in range(DLC_PROGRESSIVE_LEVEL_ACCESS_COUNT)
+            ]
+
         # Everything above is a fixed set that balances the always-present locations exactly
         # 1:1 (see Items.py's filler list comments for how that balance was arrived at). What's
         # left is whatever THIS seed's options added or removed: evosanity's up-to-90 extra
@@ -156,8 +201,10 @@ class BallXPitWorld(World):
                 "the fixed item set has outgrown the always-present locations, which means one of "
                 "Items.py's filler lists needs shrinking rather than padding here."
             )
+        # A DLC seed's padding includes Crystal filler; otherwise the cycle is unchanged.
+        filler_cycle = dlc_all_filler_item_names if self.options.ballbylon_rise else all_filler_item_names
         items += [
-            self.create_item(all_filler_item_names[i % len(all_filler_item_names)])
+            self.create_item(filler_cycle[i % len(filler_cycle)])
             for i in range(shortfall)
         ]
 
@@ -190,6 +237,7 @@ class BallXPitWorld(World):
             "blueprint_location_names": {
                 **blueprint_pool_location_names,
                 **char_housing_location_names,
+                **(dlc_blueprint_pool_location_names if self.options.ballbylon_rise else {}),
             },
             # Yaml-configurable filler grant sizes (Options.py) - the mod applies these
             # instead of the vanilla 50/50/50/200 amounts when granting a Wood/Stone/Wheat/
@@ -200,6 +248,7 @@ class BallXPitWorld(World):
                 "Stone": int(self.options.filler_stone_amount),
                 "Wheat": int(self.options.filler_wheat_amount),
                 "Gold": int(self.options.filler_gold_amount),
+                "Crystal": int(self.options.filler_crystal_amount),
             },
             # Yaml-configurable economy discounts (Options.py) - the mod scales every
             # building/upgrade cost and every land expansion chunk's cost by these percents.
@@ -230,4 +279,16 @@ class BallXPitWorld(World):
                 "Stone": int(self.options.jumpstart_stone_amount),
                 "Wheat": int(self.options.jumpstart_wheat_amount),
             } if self.options.evosanity_jumpstart else None,
+            # Whether this seed includes the Ballbylon Rise DLC. The mod checks it against the
+            # game's own ownership flag, and gates the DLC's levels, checks and items on it.
+            "ballbylon_rise": bool(self.options.ballbylon_rise),
+            # The standalone starting_* options - granted once per seed, like jumpstart_resources
+            # and on top of it. Always present, all zeros when unused.
+            "starting_resources": {
+                "Gold": int(self.options.starting_gold),
+                "Wood": int(self.options.starting_wood),
+                "Stone": int(self.options.starting_stone),
+                "Wheat": int(self.options.starting_wheat),
+                "Crystal": int(self.options.starting_crystals),
+            },
         }

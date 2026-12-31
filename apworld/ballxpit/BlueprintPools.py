@@ -91,3 +91,26 @@ TROPHY_BUILDING_BY_LEVEL = {
     "kShroom": "kShroomIdol",
     "kDesert": "kDesertIdol",
 }
+
+# Ballbylon Rise DLC: the same two tables for its 4 levels, used only when ballbylon_rise is on.
+# Captured live from InfoDB.I.BlueprintsByLevel[8..11] ([BPDUMP], 2026-12-30), identical on a
+# DLC-owning and a non-owning game, in vanilla's own order. All 16 are ordinary pooled blueprints;
+# the 8 DLC character houses among them are ordinary pool entries too, so the DLC has nothing like
+# the base game's CHAR_HOUSING_NONPOOLED. Unlike the base game there's no excluded trophy: all 4
+# DLC trophies (kSewersIdol..kSpireIdol) are real one-time completion rewards.
+DLC_BLUEPRINT_POOLS_BY_LEVEL = {
+    "kSewers": ["kCrystalMonolith", "kUnwalledGarden", "kChiseledDwelling", "kFloatingFortress"],
+    "kAlleys": ["kCrystalCavern", "kFurnace", "kFloatingFortress2", "kCopperCottage"],
+    "kCastle": [
+        "kGuardHouse", "kFissionChamber", "kDisheveledStudio", "kFloatingFortress3",
+        "kStaffsQuarters",
+    ],
+    "kSpire": ["kGlassHouse", "kFloatingFortress4", "kSoupKitchen"],
+}
+
+DLC_TROPHY_BUILDING_BY_LEVEL = {
+    "kSewers": "kSewersIdol",
+    "kAlleys": "kAlleysIdol",
+    "kCastle": "kCastleIdol",
+    "kSpire": "kSpireIdol",
+}

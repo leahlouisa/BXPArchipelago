@@ -118,12 +118,111 @@ class Goal(Choice):
     biome skippable. Expect a much longer game: collecting every evolution means many runs, since
     you can only carry a handful of balls at a time.
 
-    Setting this to evosanity does NOT turn evosanity checks on by itself - set evosanity too, or
-    the goal will simply have no checks associated with it.
+    all_levels_with_dlc: beat all 12 levels - the 8 biomes plus the 4 Ballbylon Rise DLC levels.
+    Requires ballbylon_rise: true.
+
+    evosanity_with_dlc: discover all 89 evolved balls (the 69 above plus the DLC's 20) AND beat
+    all 12 levels. Requires ballbylon_rise: true.
+
+    The two base goals stay available with ballbylon_rise on: you can turn the DLC on just to get
+    its characters and buildings as items, and still only have to finish the base game.
+
+    Setting this to evosanity or evosanity_with_dlc does NOT turn evosanity checks on by itself -
+    set evosanity too, or the goal will simply have no checks associated with it.
     """
     display_name = "Goal"
     option_all_biomes = 0
     option_evosanity = 1
+    option_all_levels_with_dlc = 2
+    option_evosanity_with_dlc = 3
+    default = 0
+
+
+class BallbylonRise(Toggle):
+    """
+    Includes the Ballbylon Rise DLC. You must own it, and have it enabled in Steam.
+
+    Adds the DLC's 4 levels, 8 characters and 20 buildings to the seed as items and checks, plus
+    Crystal filler. The DLC levels come after the base game, in their fixed order: 4 more copies of
+    Progressive Level Access open the Flooded Sewers, Shadowed Alleys, Castle Ramparts and
+    Outstretched Spire, one by one, after the Vast Void.
+
+    With one of the two base goals (all_biomes, evosanity), every DLC check is EXCLUDED: it can only
+    hold filler, never anything you or anyone else in the multiworld needs. So the DLC is entirely
+    optional - you still get its characters and buildings as items, but you're never forced through
+    it. Pick all_levels_with_dlc or evosanity_with_dlc to make it part of the goal.
+
+    The DLC's 24 balls only get evosanity checks with one of the DLC goals.
+    """
+    display_name = "Ballbylon Rise"
+
+
+class FillerCrystalAmount(Range):
+    """
+    How much Crystal (the Ballbylon Rise DLC's resource) a single Crystal filler item grants. Only
+    matters with ballbylon_rise on, the only time Crystal filler appears.
+
+    Crystals received before you reach the DLC are kept and spendable, even though the game normally
+    hides the crystal counter until then - the mod shows it.
+    """
+    display_name = "Filler Crystal Amount"
+    range_start = 0
+    range_end = 999
+    default = 50
+
+
+class StartingGold(Range):
+    """
+    Extra Gold granted once, at the start of the seed. Works with any goal, and doesn't need
+    evosanity_jumpstart. If evosanity_jumpstart is also on, the two amounts add up.
+    """
+    display_name = "Starting Gold"
+    range_start = 0
+    range_end = 99999
+    default = 0
+
+
+class StartingWood(Range):
+    """
+    Extra Wood granted once, at the start of the seed. Works with any goal, and doesn't need
+    evosanity_jumpstart. If evosanity_jumpstart is also on, the two amounts add up.
+    """
+    display_name = "Starting Wood"
+    range_start = 0
+    range_end = 9999
+    default = 0
+
+
+class StartingStone(Range):
+    """
+    Extra Stone granted once, at the start of the seed. Works with any goal, and doesn't need
+    evosanity_jumpstart. If evosanity_jumpstart is also on, the two amounts add up.
+    """
+    display_name = "Starting Stone"
+    range_start = 0
+    range_end = 9999
+    default = 0
+
+
+class StartingWheat(Range):
+    """
+    Extra Wheat granted once, at the start of the seed. Works with any goal, and doesn't need
+    evosanity_jumpstart. If evosanity_jumpstart is also on, the two amounts add up.
+    """
+    display_name = "Starting Wheat"
+    range_start = 0
+    range_end = 9999
+    default = 0
+
+
+class StartingCrystals(Range):
+    """
+    Extra Crystal (the Ballbylon Rise DLC's resource) granted once, at the start of the seed. Only
+    useful with ballbylon_rise on - crystals pay for DLC buildings only.
+    """
+    display_name = "Starting Crystals"
+    range_start = 0
+    range_end = 9999
     default = 0
 
 
@@ -217,3 +316,12 @@ class BallXPitOptions(PerGameCommonOptions):
     filler_bundle_multiplier: FillerBundleMultiplier
     building_cost_percent: BuildingCostPercent
     land_expansion_cost_percent: LandExpansionCostPercent
+    # Appended after every pre-existing option, so the established ones keep their place in
+    # generated template yamls.
+    ballbylon_rise: BallbylonRise
+    filler_crystal_amount: FillerCrystalAmount
+    starting_gold: StartingGold
+    starting_wood: StartingWood
+    starting_stone: StartingStone
+    starting_wheat: StartingWheat
+    starting_crystals: StartingCrystals

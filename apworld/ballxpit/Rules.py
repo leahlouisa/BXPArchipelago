@@ -1,14 +1,24 @@
 from BaseClasses import ItemClassification, LocationProgressType
 
-from .Balls import required_access_by_ball
-from .BlueprintPools import BLUEPRINT_POOLS_BY_LEVEL, TROPHY_BUILDING_BY_LEVEL
-from .CharHousing import CHAR_HOUSING, CHAR_HOUSING_HOME_LEVEL_GUESS, CHAR_HOUSING_NONPOOLED
+from .Balls import required_access_by_ball, required_access_by_dlc_ball
+from .BlueprintPools import (
+    BLUEPRINT_POOLS_BY_LEVEL,
+    DLC_BLUEPRINT_POOLS_BY_LEVEL,
+    DLC_TROPHY_BUILDING_BY_LEVEL,
+    TROPHY_BUILDING_BY_LEVEL,
+)
+from .CharHousing import (
+    CHAR_HOUSING,
+    CHAR_HOUSING_HOME_LEVEL_GUESS,
+    CHAR_HOUSING_NONPOOLED,
+    DLC_CHAR_HOUSING,
+)
 from .Items import (
+    DLC_PROGRESSIVE_LEVEL_ACCESS_COUNT,
     PROGRESSIVE_LEVEL_ACCESS_COUNT,
     PROGRESSIVE_LEVEL_ACCESS_ITEM_NAME,
     building_enum_to_display,
     character_enum_to_display,
-    character_item_names,
 )
 from .Locations import (
     active_ball_location_names,
@@ -16,6 +26,11 @@ from .Locations import (
     blueprint_pool_location_names,
     char_housing_location_names,
     complete_level_location_names,
+    dlc_blueprint_pool_location_names,
+    dlc_complete_level_location_names,
+    dlc_elevator_upgrade_location_names,
+    dlc_is_goal,
+    dlc_location_names,
     elevator_upgrade_location_names,
     land_expansion_location_names,
 )
@@ -44,6 +59,15 @@ LEVEL_UNLOCK_ORDER = [
 # (including the always-owned starting character) - read off the wiki's level list, matches
 # ELEVATOR_UPGRADE_COUNT's comment in Items.py. Index 0 is Elevator Upgrade #1.
 _ELEVATOR_UPGRADE_TOTAL_CHARACTERS = [2, 2, 2, 3, 4, 4, 5]
+
+# Ballbylon Rise DLC levels, in their fixed vanilla order (LevelMgr.kLevelOrderDLC, confirmed
+# live). They continue LEVEL_UNLOCK_ORDER rather than forming a separate chain - Progressive Level
+# Access copies 8-11 open them, so the Sewers always comes after the Vast Void. Leah's design.
+DLC_LEVEL_UNLOCK_ORDER = ["kSewers", "kAlleys", "kCastle", "kSpire"]
+
+# The DLC elevator costs 8 gears per upgrade at every level (live), so each of its upgrades needs
+# 8 distinct characters, the starting one included.
+_DLC_ELEVATOR_UPGRADE_TOTAL_CHARACTERS = 8
 
 
 def set_rules(world) -> None:
@@ -82,12 +106,21 @@ def set_rules(world) -> None:
     # Balls.py), so there's nothing extra for the generator to require. The goal option only
     # changes WHEN THE MOD reports the win, not what the generator has to guarantee; it's
     # exported via fill_slot_data so LocationHooks.cs can apply it.
+    #
+    # A DLC goal (all_levels_with_dlc / evosanity_with_dlc) is the same idea extended to all 12
+    # levels: every copy, the 4 DLC ones included.
+    if world.options.ballbylon_rise:
+        _set_dlc_rules(world)
+
+    copies_needed = PROGRESSIVE_LEVEL_ACCESS_COUNT + (
+        DLC_PROGRESSIVE_LEVEL_ACCESS_COUNT if dlc_is_goal(world) else 0
+    )
     multiworld.completion_condition[player] = lambda state: state.has(
-        PROGRESSIVE_LEVEL_ACCESS_ITEM_NAME, player, PROGRESSIVE_LEVEL_ACCESS_COUNT
+        PROGRESSIVE_LEVEL_ACCESS_ITEM_NAME, player, copies_needed
     )
 
 
-def _level_access_positions() -> dict:
+def _level_access_positions(include_dlc: bool = False) -> dict:
     """
     level_enum -> how many copies of PROGRESSIVE_LEVEL_ACCESS_ITEM_NAME are needed to reach
     and play that level (0 for the starting level, which needs none), per LEVEL_UNLOCK_ORDER.
@@ -107,8 +140,11 @@ def _level_access_positions() -> dict:
     never wasted - it just does less some of the time (nothing left to unlock only once
     you're already caught up to your own progress) rather than doing nothing every time
     until a specific combination of items has arrived.
+
+    With include_dlc, the DLC levels follow the 8 base ones (positions 8-11).
     """
-    return {level_enum: position for position, level_enum in enumerate(LEVEL_UNLOCK_ORDER)}
+    order = LEVEL_UNLOCK_ORDER + (DLC_LEVEL_UNLOCK_ORDER if include_dlc else [])
+    return {level_enum: position for position, level_enum in enumerate(order)}
 
 
 def _set_land_expansion_rules(world) -> None:
@@ -382,6 +418,10 @@ def _set_elevator_upgrade_rules(world) -> None:
     the objective".) 5 of the 21 character items are marked progression in Items.py
     specifically so the fill algorithm can actually guarantee this rule is satisfiable, not
     just logically correct.
+
+    world.elevator_character_names is the 21 base characters, plus the 8 DLC ones when
+    ballbylon_rise is on - they're real characters that earn gears like any other (set in
+    __init__.py's generate_early, alongside which of them are promoted to progression).
     """
     multiworld = world.multiworld
     player = world.player
@@ -394,7 +434,7 @@ def _set_elevator_upgrade_rules(world) -> None:
         def rule(state, level_pos=level_pos, chars_needed=chars_needed):
             if level_pos and not state.has(PROGRESSIVE_LEVEL_ACCESS_ITEM_NAME, player, level_pos):
                 return False
-            if chars_needed and not state.has_from_list(character_item_names, player, chars_needed):
+            if chars_needed and not state.has_from_list(world.elevator_character_names, player, chars_needed):
                 return False
             return True
 
@@ -436,6 +476,9 @@ def _set_evosanity_rules(world) -> None:
         return
 
     required_access = required_access_by_ball(_level_access_positions())
+    if dlc_is_goal(world):
+        # DLC ball locations only exist with a DLC goal. Base balls keep their base-only costs.
+        required_access.update(required_access_by_dlc_ball(_level_access_positions(include_dlc=True)))
 
     for loc_name in active:
         ball_enum = ball_location_to_enum[loc_name]
@@ -447,3 +490,90 @@ def _set_evosanity_rules(world) -> None:
             )
         else:
             location.access_rule = lambda state: True
+
+
+def _set_dlc_rules(world) -> None:
+    """
+    Every rule for the Ballbylon Rise DLC's locations (ballbylon_rise on). Mirrors the base
+    functions above one for one - same mechanisms, with the DLC levels at positions 8-11 of the
+    Progressive Level Access chain:
+
+      Complete Level: X         needs X's position in the chain
+      X pooled blueprint #N     needs X's position AND position N-1's item (same chain logic as
+                                _set_blueprint_pool_rules - the mod runs DLC levels through the
+                                same Void Trophy placeholder mechanism)
+      DLC trophies              need their level's position
+      DLC characters            need their house's blueprint item (all 8 houses are ordinary
+                                pooled blueprints - no non-pooled cases like the base game's 11)
+      DLC Elevator Upgrade #N   needs DLC level N playable (gears only come from beating THAT
+                                level) and 7 received characters (8 gears per upgrade)
+
+    Then the exclusion rule (Leah's design): with a base goal, no progression item - this player's
+    or anyone else's in the multiworld - may be placed in any of these locations, so the DLC is
+    never required. An item_rule rather than LocationProgressType.EXCLUDED, deliberately: EXCLUDED
+    means filler ONLY, and the DLC brings 35 locations but only ~3 filler items of its own (its
+    other 32 items are blueprints, characters and level access), so generation failed outright
+    ("Not enough filler items for excluded locations ... 11 more", confirmed in the option-matrix
+    test). Forbidding only progression gives the same guarantee - nothing anyone needs to finish -
+    while letting merely-useful items land there too. Same mechanism as Land Expansions #16-24.
+    Their access rules still matter: accessibility "full" requires every location to be reachable.
+
+    Also extends what fill_slot_data exports (world.level_unlock_order, world.blueprint_order) to
+    the DLC levels, so the mod applies the same order and pools the generator used.
+    """
+    multiworld = world.multiworld
+    player = world.player
+    positions = _level_access_positions(include_dlc=True)
+
+    # Complete Level
+    for level_enum, loc_name in zip(DLC_LEVEL_UNLOCK_ORDER, dlc_complete_level_location_names):
+        location = multiworld.get_location(loc_name, player)
+        location.access_rule = lambda state, n=positions[level_enum]: state.has(
+            PROGRESSIVE_LEVEL_ACCESS_ITEM_NAME, player, n
+        )
+
+    # Pooled blueprint chains
+    for level_enum, level_buildings in DLC_BLUEPRINT_POOLS_BY_LEVEL.items():
+        world.blueprint_order[level_enum] = list(level_buildings)
+        pos = positions[level_enum]
+        previous_item = None
+        for building_enum in level_buildings:
+            location = multiworld.get_location(dlc_blueprint_pool_location_names[building_enum], player)
+            if previous_item is None:
+                location.access_rule = lambda state, pos=pos: state.has(
+                    PROGRESSIVE_LEVEL_ACCESS_ITEM_NAME, player, pos
+                )
+            else:
+                location.access_rule = lambda state, pos=pos, prev=previous_item: (
+                    state.has(PROGRESSIVE_LEVEL_ACCESS_ITEM_NAME, player, pos) and state.has(prev, player)
+                )
+            previous_item = f"Blueprint: {building_enum_to_display[building_enum]}"
+
+    # Trophies
+    for level_enum, building_enum in DLC_TROPHY_BUILDING_BY_LEVEL.items():
+        location = multiworld.get_location(f"Blueprint: {building_enum_to_display[building_enum]}", player)
+        location.access_rule = lambda state, n=positions[level_enum]: state.has(
+            PROGRESSIVE_LEVEL_ACCESS_ITEM_NAME, player, n
+        )
+
+    # Characters
+    for char_enum, building_enum in DLC_CHAR_HOUSING.items():
+        location = multiworld.get_location(f"Character: {character_enum_to_display[char_enum]}", player)
+        item_name = f"Blueprint: {building_enum_to_display[building_enum]}"
+        location.access_rule = lambda state, item_name=item_name: state.has(item_name, player)
+
+    # DLC elevator: upgrade #N is bought with gears from DLC level N.
+    chars_needed = _DLC_ELEVATOR_UPGRADE_TOTAL_CHARACTERS - 1
+    for level_enum, loc_name in zip(DLC_LEVEL_UNLOCK_ORDER, dlc_elevator_upgrade_location_names):
+        location = multiworld.get_location(loc_name, player)
+        location.access_rule = lambda state, n=positions[level_enum]: (
+            state.has(PROGRESSIVE_LEVEL_ACCESS_ITEM_NAME, player, n)
+            and state.has_from_list(world.elevator_character_names, player, chars_needed)
+        )
+
+    if not dlc_is_goal(world):
+        for loc_name in dlc_location_names:
+            location = multiworld.get_location(loc_name, player)
+            location.item_rule = lambda item: not (item.classification & ItemClassification.progression)
+
+    world.level_unlock_order = LEVEL_UNLOCK_ORDER + DLC_LEVEL_UNLOCK_ORDER

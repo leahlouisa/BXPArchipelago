@@ -308,3 +308,66 @@ _RESOURCE_FILLER_CYCLE = [
 all_filler_item_names = _half_run_scoped(
     len(_RESOURCE_FILLER_CYCLE) * 2, _RESOURCE_FILLER_CYCLE
 )
+
+
+# ---------------------------------------------------------------------------------------------
+# Ballbylon Rise DLC (ballbylon_rise option). Everything below only ADDS names to item_table and
+# builds DLC-only lists; nothing above reads it, so a seed with the DLC off is unchanged.
+# item_table must hold these names unconditionally - AP's data package is static per game - but
+# __init__.py only creates the items when the option is on.
+# ---------------------------------------------------------------------------------------------
+from .BlueprintPools import DLC_BLUEPRINT_POOLS_BY_LEVEL  # noqa: E402
+from .GameData import DLC as _dlc_data  # noqa: E402
+
+_DLC_POOLED_BUILDING_ENUMS = {b for pool in DLC_BLUEPRINT_POOLS_BY_LEVEL.values() for b in pool}
+
+# Characters: useful by default, exactly like the base 21 - see the base comment above. Some get
+# promoted to progression per seed for the elevator rules (DLC_ELEVATOR_GATING_CHARACTER_COUNT).
+for _c in _dlc_data["characters"]:
+    item_table[f"Character: {_c['display']}"] = ItemData(_c["id"], ItemClassification.useful)
+
+# Blueprints: the 16 pooled ones are progression for the same chain reason as the base pools (and
+# the 8 DLC houses among them also gate their character's location). The 4 DLC trophies have
+# nothing depending on them, so they stay useful.
+for _b in _dlc_data["buildings"]:
+    _classification = (
+        ItemClassification.progression
+        if _b["enum"] in _DLC_POOLED_BUILDING_ENUMS
+        else ItemClassification.useful
+    )
+    item_table[f"Blueprint: {_b['display']}"] = ItemData(_b["id"], _classification)
+
+# Crystal filler, appended to the 9004xx filler range. Named like the others: a plain one, and a
+# "bundle" one worth filler_bundle_multiplier times as much.
+CRYSTAL_FILLER_ITEM_IDS = {
+    "Crystal": 900411,
+    "Crystal Cache": 900412,
+}
+for _name, _code in CRYSTAL_FILLER_ITEM_IDS.items():
+    item_table[_name] = ItemData(_code, ItemClassification.filler)
+
+# 4 more copies of the SAME Progressive Level Access item: copies 8-11 open the DLC levels in
+# their fixed order, after the Vast Void (Rules.py's DLC_LEVEL_UNLOCK_ORDER).
+DLC_PROGRESSIVE_LEVEL_ACCESS_COUNT = len(_dlc_data["levels"])
+
+# The DLC elevator needs 8 gears per upgrade (BuildingUtl.GetNumGearsRequiredToUgpradeElevator,
+# confirmed live), i.e. beating that DLC level with 8 different characters - 7 received plus the
+# starting one. One of margin on top, matching ELEVATOR_GATING_CHARACTER_COUNT's practice. This
+# REPLACES ELEVATOR_GATING_CHARACTER_COUNT when the DLC is on (it covers the base elevator too).
+DLC_ELEVATOR_GATING_CHARACTER_COUNT = 8
+
+dlc_character_item_names = [f"Character: {c['display']}" for c in _dlc_data["characters"]]
+dlc_blueprint_item_names = [f"Blueprint: {b['display']}" for b in _dlc_data["buildings"]]
+
+# Name/id lookups for DLC enums, merged into the existing tables. Lookups only - every list above
+# that drives what a seed contains was built before this point, from base data alone.
+building_enum_to_display.update({b["enum"]: b["display"] for b in _dlc_data["buildings"]})
+building_enum_to_id.update({b["enum"]: b["id"] for b in _dlc_data["buildings"]})
+character_enum_to_display.update({c["enum"]: c["display"] for c in _dlc_data["characters"]})
+
+# The variable-length padding cycle for a DLC seed: the base one with Crystal and Crystal Cache
+# added to its resource half. Still an exact 50/50 resource/run-scoped split.
+_DLC_RESOURCE_FILLER_CYCLE = _RESOURCE_FILLER_CYCLE + list(CRYSTAL_FILLER_ITEM_IDS)
+dlc_all_filler_item_names = _half_run_scoped(
+    len(_DLC_RESOURCE_FILLER_CYCLE) * 2, _DLC_RESOURCE_FILLER_CYCLE
+)

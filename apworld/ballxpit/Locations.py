@@ -150,9 +150,18 @@ for _b in BASE_BALL_ENUMS:
 all_ball_location_names = evolved_ball_location_names + base_ball_location_names
 
 
+def dlc_is_goal(world) -> bool:
+    """Whether this seed's goal includes the Ballbylon Rise DLC (all_levels_with_dlc / evosanity_with_dlc)."""
+    goal = world.options.goal
+    return goal.value in (goal.option_all_levels_with_dlc, goal.option_evosanity_with_dlc)
+
+
 def active_ball_location_names(world) -> list:
     """
-    Which ball locations this seed actually creates, per the evosanity option.
+    Which ball locations this seed actually creates, per the evosanity option - plus the DLC's 24
+    balls (or its 20 evolutions, for evosanity: evolutions) when the goal includes the DLC. Never
+    with a base goal, even with ballbylon_rise on: Leah's call, so a base-goal player is never
+    rewarded or chased for DLC balls (4 DLC characters start with one, so they can turn up early).
 
     The single source of truth for that question: Regions.py uses it to decide what to populate
     and Rules.py to decide what to gate, so the two can't drift into disagreeing (a rule set on a
@@ -164,5 +173,85 @@ def active_ball_location_names(world) -> list:
     if evosanity == evosanity.option_none:
         return []
     if evosanity == evosanity.option_evolutions:
-        return list(evolved_ball_location_names)
-    return list(all_ball_location_names)
+        active = list(evolved_ball_location_names)
+        if dlc_is_goal(world):
+            active += dlc_evolved_ball_location_names
+        return active
+    active = list(all_ball_location_names)
+    if dlc_is_goal(world):
+        active += dlc_all_ball_location_names
+    return active
+
+
+# ---------------------------------------------------------------------------------------------
+# Ballbylon Rise DLC (ballbylon_rise option). Registered unconditionally, like the evosanity
+# locations above, because AP's data package is static per game; Regions.py only creates them when
+# the option is on. Appended after every base location, so the base table's order is untouched.
+# ---------------------------------------------------------------------------------------------
+from .Balls import DLC_BALL_DISPLAY, DLC_BALL_ID, DLC_BASE_BALL_ENUMS, DLC_EVOLVED_BALL_ENUMS  # noqa: E402
+from .BlueprintPools import DLC_BLUEPRINT_POOLS_BY_LEVEL, DLC_TROPHY_BUILDING_BY_LEVEL  # noqa: E402
+from .GameData import DLC as _dlc_data  # noqa: E402
+from .Items import building_enum_to_display  # noqa: E402
+
+# Ids for the DLC elevator's upgrades, in a gap above the base ones (900600-900606).
+DLC_ELEVATOR_UPGRADE_LOCATION_BASE_ID = 900620
+
+# The DLC elevator is upgraded 3 times: the chant opens the first DLC level (the mod grants that
+# via Progressive Level Access instead), and each upgrade after it opens the next. Confirmed on a
+# live save: DLC elevator level 1 with Alleys unlocked.
+DLC_ELEVATOR_UPGRADE_COUNT = len(_dlc_data["levels"]) - 1
+
+_level_display.update({l["enum"]: l["display"] for l in _dlc_data["levels"]})
+
+dlc_character_location_names = []
+for _c in _dlc_data["characters"]:
+    _name = f"Character: {_c['display']}"
+    location_table[_name] = LocationData(_c["id"])
+    dlc_character_location_names.append(_name)
+
+dlc_blueprint_pool_location_names: Dict[str, str] = {}  # building_enum -> location name
+for _level_enum, _buildings in DLC_BLUEPRINT_POOLS_BY_LEVEL.items():
+    for _i, _building_enum in enumerate(_buildings):
+        _loc_name = f"{_level_display[_level_enum]} pooled blueprint #{_i + 1}"
+        location_table[_loc_name] = LocationData(building_enum_to_id[_building_enum])
+        dlc_blueprint_pool_location_names[_building_enum] = _loc_name
+
+dlc_trophy_location_names = []
+for _building_enum in DLC_TROPHY_BUILDING_BY_LEVEL.values():
+    _name = f"Blueprint: {building_enum_to_display[_building_enum]}"
+    location_table[_name] = LocationData(building_enum_to_id[_building_enum])
+    dlc_trophy_location_names.append(_name)
+
+dlc_complete_level_location_names = []
+for _l in _dlc_data["levels"]:
+    _name = f"Complete Level: {_l['display']}"
+    location_table[_name] = LocationData(_l["id"])
+    dlc_complete_level_location_names.append(_name)
+
+dlc_elevator_upgrade_location_names = []
+for _n in range(1, DLC_ELEVATOR_UPGRADE_COUNT + 1):
+    _name = f"DLC Elevator Upgrade #{_n}"
+    location_table[_name] = LocationData(DLC_ELEVATOR_UPGRADE_LOCATION_BASE_ID + _n - 1)
+    dlc_elevator_upgrade_location_names.append(_name)
+
+# Every DLC location except the balls, which follow their own rule (active_ball_location_names).
+# This is exactly the set that gets EXCLUDED when the goal is a base one.
+dlc_location_names = (
+    dlc_character_location_names
+    + list(dlc_blueprint_pool_location_names.values())
+    + dlc_trophy_location_names
+    + dlc_complete_level_location_names
+    + dlc_elevator_upgrade_location_names
+)
+
+dlc_evolved_ball_location_names = [f"Evolve: {DLC_BALL_DISPLAY[_b]}" for _b in DLC_EVOLVED_BALL_ENUMS]
+dlc_base_ball_location_names = [f"Discover Ball: {DLC_BALL_DISPLAY[_b]}" for _b in DLC_BASE_BALL_ENUMS]
+for _b in DLC_EVOLVED_BALL_ENUMS:
+    _loc_name = f"Evolve: {DLC_BALL_DISPLAY[_b]}"
+    location_table[_loc_name] = LocationData(DLC_BALL_ID[_b])
+    ball_location_to_enum[_loc_name] = _b
+for _b in DLC_BASE_BALL_ENUMS:
+    _loc_name = f"Discover Ball: {DLC_BALL_DISPLAY[_b]}"
+    location_table[_loc_name] = LocationData(DLC_BALL_ID[_b])
+    ball_location_to_enum[_loc_name] = _b
+dlc_all_ball_location_names = dlc_evolved_ball_location_names + dlc_base_ball_location_names

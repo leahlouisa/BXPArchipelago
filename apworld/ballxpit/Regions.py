@@ -4,6 +4,8 @@ from .Locations import (
     BallXPitLocation,
     active_ball_location_names,
     all_ball_location_names,
+    dlc_all_ball_location_names,
+    dlc_location_names,
     location_table,
 )
 
@@ -15,9 +17,18 @@ def _excluded_location_names(world) -> set:
     location_table has to hold every location name the game could ever use, with a stable id, so
     that item_name_to_id/location_name_to_id (AP's per-game data package) stay static regardless
     of anyone's options. Whether a seed USES a given location is a separate question, and this is
-    where it's answered - currently only evosanity varies, since every other category is always on.
+    where it's answered: evosanity decides the ball locations (DLC balls included, which also need a
+    DLC goal), and ballbylon_rise decides every other DLC location.
+
+    (Not to be confused with LocationProgressType.EXCLUDED, which Rules.py puts on DLC locations
+    that DO exist, with a base goal: those are created but may only hold filler.)
     """
-    return set(all_ball_location_names) - set(active_ball_location_names(world))
+    not_created = set(all_ball_location_names + dlc_all_ball_location_names) - set(
+        active_ball_location_names(world)
+    )
+    if not world.options.ballbylon_rise:
+        not_created |= set(dlc_location_names)
+    return not_created
 
 
 def create_regions(world) -> None:

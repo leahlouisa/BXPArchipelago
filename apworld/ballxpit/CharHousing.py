@@ -28,6 +28,22 @@ CHAR_HOUSING = {
     "kBackpacker": "kLogCabin",
 }
 
+# Ballbylon Rise DLC characters -> their housing building, used only when ballbylon_rise is on.
+# Live InfoDB.I.CharHousing entries 23-30 (indexed by CharType ordinal; [BPDUMP] 2026-12-30,
+# identical on owner and non-owner games). Every one is an ordinary pooled blueprint in a DLC
+# level's list (see BlueprintPools.DLC_BLUEPRINT_POOLS_BY_LEVEL), so none needs the special
+# handling CHAR_HOUSING_NONPOOLED gets below.
+DLC_CHAR_HOUSING = {
+    "kSentinel": "kGuardHouse",
+    "kWallBreaker": "kUnwalledGarden",
+    "kRecollector": "kDisheveledStudio",
+    "kScandalmonger": "kGlassHouse",
+    "kScrupulous": "kChiseledDwelling",
+    "kPotager": "kSoupKitchen",
+    "kRightHandMan": "kStaffsQuarters",
+    "kConduit": "kCopperCottage",
+}
+
 # Of the 21 real housing buildings above, these 11 were confirmed live (same debug session)
 # to NOT appear anywhere in BLUEPRINT_POOLS_BY_LEVEL (see BlueprintPools.py) - vanilla grants
 # them through a separate, still-unidentified trigger, not the normal per-level sequential

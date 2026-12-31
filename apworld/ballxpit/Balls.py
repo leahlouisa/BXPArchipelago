@@ -77,11 +77,22 @@ def required_access_by_ball(biome_position: Mapping[str, int]) -> Dict[str, int]
         biome = REQUIRED_BIOME_BY_BALL.get(enum)
         cost[enum] = biome_position[biome] if biome else 0
 
-    for _ in range(len(_balls)):
+    return _resolve_evolved_costs(cost, EVOLVED_BALL_ENUMS, BALL_RECIPES)
+
+
+def _resolve_evolved_costs(
+    cost: Dict[str, int], evolved: List[str], recipes: Mapping[str, List[List[str]]]
+) -> Dict[str, int]:
+    """
+    Fills in `cost` for every ball in `evolved` by fixpoint over `recipes` (MAX within a recipe,
+    MIN across recipes - see required_access_by_ball), starting from whatever `cost` already holds.
+    Mutates and returns `cost`.
+    """
+    for _ in range(len(evolved) + 1):
         changed = False
-        for enum in EVOLVED_BALL_ENUMS:
+        for enum in evolved:
             best = None
-            for recipe in BALL_RECIPES[enum]:
+            for recipe in recipes[enum]:
                 if any(ingredient not in cost for ingredient in recipe):
                     continue  # not resolvable yet - a later pass will pick it up
                 need = max(cost[ingredient] for ingredient in recipe)
@@ -93,7 +104,7 @@ def required_access_by_ball(biome_position: Mapping[str, int]) -> Dict[str, int]
         if not changed:
             break
 
-    unresolved = [e for e in EVOLVED_BALL_ENUMS if e not in cost]
+    unresolved = [e for e in evolved if e not in cost]
     if unresolved:
         raise AssertionError(
             f"ball recipe graph did not resolve for {unresolved} - check game_data.json's "
@@ -101,3 +112,41 @@ def required_access_by_ball(biome_position: Mapping[str, int]) -> Dict[str, int]
         )
 
     return cost
+
+
+# ---------------------------------------------------------------------------------------------
+# Ballbylon Rise DLC balls: 4 base (Water, Force, Wood, Beast - each unlocked by one DLC level)
+# and 20 evolved. Their checks only exist with a DLC goal (see Locations.active_ball_location_names).
+# ---------------------------------------------------------------------------------------------
+from .GameData import DLC as _dlc_data  # noqa: E402
+
+_dlc_balls = _dlc_data["balls"]
+
+DLC_BALL_DISPLAY: Dict[str, str] = {b["enum"]: b["display"] for b in _dlc_balls}
+DLC_BALL_ID: Dict[str, int] = {b["enum"]: b["id"] for b in _dlc_balls}
+DLC_BASE_BALL_ENUMS: List[str] = [b["enum"] for b in _dlc_balls if not b["merged"]]
+DLC_EVOLVED_BALL_ENUMS: List[str] = [b["enum"] for b in _dlc_balls if b["merged"]]
+_DLC_BALL_RECIPES: Dict[str, List[List[str]]] = {
+    b["enum"]: [list(r) for r in b["recipes"]] for b in _dlc_balls
+}
+_DLC_REQUIRED_BIOME_BY_BALL: Dict[str, str] = {
+    b["enum"]: b["req_level"] for b in _dlc_balls if b["req_level"]
+}
+
+
+def required_access_by_dlc_ball(biome_position: Mapping[str, int]) -> Dict[str, int]:
+    """
+    dlc_ball_enum -> Progressive Level Access copies needed, like required_access_by_ball.
+
+    `biome_position` must include the DLC levels. DLC evolutions mix DLC and base ingredients
+    (Siren is Water + Charm), so this resolves on top of the base costs. Those base costs come
+    from base-game recipes only, which can only over-state a base ingredient's cost (a DLC recipe
+    for it would be an extra alternative) - the safe direction, as always.
+    """
+    cost = dict(required_access_by_ball(biome_position))
+    for enum in DLC_BASE_BALL_ENUMS:
+        biome = _DLC_REQUIRED_BIOME_BY_BALL.get(enum)
+        cost[enum] = biome_position[biome] if biome else 0
+
+    _resolve_evolved_costs(cost, DLC_EVOLVED_BALL_ENUMS, _DLC_BALL_RECIPES)
+    return {enum: cost[enum] for enum in DLC_BASE_BALL_ENUMS + DLC_EVOLVED_BALL_ENUMS}
