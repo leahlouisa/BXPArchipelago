@@ -24,6 +24,22 @@
 
 Your goal is to gain access to and complete all 8 biomes.
 
+**Start each seed on a fresh save slot.** Checks an existing save already earned in vanilla can
+never fire.
+
+## Ballbylon Rise DLC (optional)
+
+Set `ballbylon_rise: true` to add the DLC. You must own it and have it enabled in Steam.
+
+- Its 4 levels open after the Vast Void, one per extra Progressive Level Access copy, in their
+  fixed order (Flooded Sewers, Shadowed Alleys, Castle Ramparts, Outstretched Spire).
+- Its characters, buildings, level completions and DLC elevator upgrades become items and checks,
+  plus Crystal filler.
+- With a base goal the DLC stays optional: its checks never hold anything needed to finish. Pick
+  `goal: all_levels_with_dlc` or `goal: evosanity_with_dlc` to make it part of winning.
+- With the DLC on, the Void Trophy becomes a normal check and item, and the Outstretched Trophy is
+  the one that never appears.
+
 ## Evosanity (optional)
 
 Set `evosanity` in your YAML to add a check for every unique ball you discover:
