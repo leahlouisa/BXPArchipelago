@@ -68,6 +68,7 @@ public class ApGui : MonoBehaviour
         DebugGoalOverride.HandleHotkeys(Event.current);
         DebugBlueprintListDump.HandleHotkeys(Event.current);
         DebugBlueprintSourceProbe.HandleHotkeys(Event.current);
+        DebugDlcDump.HandleHotkeys(Event.current);
 #endif
 
         _toasts.RemoveAll(t => Time.time >= t.ExpireAt);
