@@ -108,20 +108,38 @@ internal static class LocationHooks
         // freezes the ENTIRE game, not just AP features. Confirmed live: a real, otherwise
         // unexplained full freeze at the exact moment a check should have been sent, no
         // exception, no further log output, required a forced quit. The async variant plus a
-        // non-blocking continuation avoids this - logging in the continuation is safe off the
-        // main thread since it's plain text I/O, not an IL2CPP/Unity call.
+        // non-blocking continuation avoids this. The continuation runs on a thread-pool thread, so
+        // it only QUEUES its log line for FlushBackgroundLog on the main thread: logging straight
+        // from there raced the main thread's own logging, and MelonLoader's log then ran lines
+        // together and dropped some (confirmed live 2026-12-31: a burst of checks at connect
+        // swallowed the "[StartingResources] Granted" line entirely).
         session.Locations.CompleteLocationChecksAsync(id).ContinueWith((System.Threading.Tasks.Task t) =>
         {
             if (t.IsFaulted)
             {
                 var ex = t.Exception == null ? "unknown error" : t.Exception.GetBaseException().Message;
-                Log?.Warning($"Failed to send location check '{locationName}': {ex}");
+                BackgroundLog.Enqueue((true, $"Failed to send location check '{locationName}': {ex}"));
             }
             else
             {
-                Log?.Msg($"Sent location check: {locationName}");
+                BackgroundLog.Enqueue((false, $"Sent location check: {locationName}"));
             }
         });
+    }
+
+    /// <summary>Log lines produced off the main thread, written by FlushBackgroundLog.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentQueue<(bool warning, string text)> BackgroundLog = new();
+
+    /// <summary>Call from Mod.OnUpdate (the main thread): writes out lines queued by background threads.</summary>
+    internal static void FlushBackgroundLog()
+    {
+        while (BackgroundLog.TryDequeue(out var line))
+        {
+            if (line.warning)
+                Log?.Warning(line.text);
+            else
+                Log?.Msg(line.text);
+        }
     }
 
     /// <summary>Call periodically from Mod.OnUpdate() once SaveMgr/MetaSaveData exist.</summary>

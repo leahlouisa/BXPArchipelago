@@ -406,13 +406,13 @@ internal static class BlueprintShuffle
         var level = LevelMgr.I?.CurLevel;
         if (level == null)
         {
-            LocationHooks.Log?.Warning("[BlueprintShuffle] Void Trophy grant fired but LevelMgr.I.CurLevel is unavailable - ignoring.");
+            LocationHooks.Log?.Warning("[BlueprintShuffle] Placeholder grant fired but LevelMgr.I.CurLevel is unavailable - ignoring.");
             return;
         }
 
         if (!_pending.TryGetValue(level.Value, out var queue) || queue.Count == 0)
         {
-            LocationHooks.Log?.Warning($"[BlueprintShuffle] Void Trophy grant fired for {level.Value} but nothing is pending there - ignoring.");
+            LocationHooks.Log?.Warning($"[BlueprintShuffle] Placeholder grant fired for {level.Value} but nothing is pending there - ignoring.");
             return;
         }
 
@@ -447,7 +447,7 @@ internal static class BlueprintShuffle
 
             _pending[pair.Key] = new Queue<BuildingType>(pair.Value.Where(b => b != bt));
             MarkConsumed(pair.Key, bt);
-            LocationHooks.Log?.Msg($"[BlueprintShuffle] {bt} was granted through a side channel (not the Void Trophy chain) - removed it from {pair.Key}'s pending queue.");
+            LocationHooks.Log?.Msg($"[BlueprintShuffle] {bt} was granted through a side channel (not the placeholder chain) - removed it from {pair.Key}'s pending queue.");
             return;
         }
     }
@@ -557,7 +557,7 @@ internal static class BlueprintShuffle
 
         list.Add(_voidTrophyInfo);
         LocationHooks.Log?.Msg(
-            $"[BlueprintShuffle] Added the Void Trophy placeholder to {listName} ({list.Count} entries) - " +
+            $"[BlueprintShuffle] Added the {Placeholder} placeholder to {listName} ({list.Count} entries) - " +
             "so any path that reads this list feeds the level's chain instead of finding it empty.");
     }
 

@@ -34,6 +34,7 @@ public class Mod : MelonMod
         if (++_frameCounter % 30 != 0)
             return;
 
+        LocationHooks.FlushBackgroundLog();
         LocationHooks.PollForChanges();
 
 #if DEBUG
