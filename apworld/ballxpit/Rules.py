@@ -510,13 +510,14 @@ def _set_dlc_rules(world) -> None:
 
     Then the exclusion rule (Leah's design): with a base goal, no progression item - this player's
     or anyone else's in the multiworld - may be placed in any of these locations, so the DLC is
-    never required. An item_rule rather than LocationProgressType.EXCLUDED, deliberately: EXCLUDED
-    means filler ONLY, and the DLC brings 35 locations but only ~3 filler items of its own (its
-    other 32 items are blueprints, characters and level access), so generation failed outright
-    ("Not enough filler items for excluded locations ... 11 more", confirmed in the option-matrix
-    test). Forbidding only progression gives the same guarantee - nothing anyone needs to finish -
-    while letting merely-useful items land there too. Same mechanism as Land Expansions #16-24.
-    Their access rules still matter: accessibility "full" requires every location to be reachable.
+    never required. With evosanity on, they're LocationProgressType.EXCLUDED: filler only. With
+    evosanity off, EXCLUDED isn't possible: the DLC brings 35 locations but only ~3 filler items of
+    its own (its other 32 items are blueprints, characters and level access), so generation failed
+    outright ("Not enough filler items for excluded locations ... 11 more", confirmed in the
+    option-matrix test). There, an item_rule forbidding progression gives the same guarantee -
+    nothing anyone needs to finish - while letting merely-useful items land there too (same
+    mechanism as Land Expansions #16-24). Their access rules still matter either way:
+    accessibility "full" requires every location to be reachable.
 
     Also extends what fill_slot_data exports (world.level_unlock_order, world.blueprint_order) to
     the DLC levels, so the mod applies the same order and pools the generator used.
@@ -572,8 +573,16 @@ def _set_dlc_rules(world) -> None:
         )
 
     if not dlc_is_goal(world):
+        # Filler only where the seed has the filler for it: evosanity's ball checks bring 69-90
+        # locations and no items, so there's plenty. With evosanity off there isn't (see the
+        # docstring), so fall back to forbidding progression only. Leah's call, 2026-12-30:
+        # "better to avoid that situation where possible".
+        strict = world.options.evosanity != world.options.evosanity.option_none
         for loc_name in dlc_location_names:
             location = multiworld.get_location(loc_name, player)
-            location.item_rule = lambda item: not (item.classification & ItemClassification.progression)
+            if strict:
+                location.progress_type = LocationProgressType.EXCLUDED
+            else:
+                location.item_rule = lambda item: not (item.classification & ItemClassification.progression)
 
     world.level_unlock_order = LEVEL_UNLOCK_ORDER + DLC_LEVEL_UNLOCK_ORDER
