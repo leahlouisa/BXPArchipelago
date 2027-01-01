@@ -85,11 +85,9 @@ public class ApGui : MonoBehaviour
         {
             GUILayout.Label($"Connection lost! ({_slot})");
             GUILayout.Label("Checks you make are kept and sent when you reconnect.");
+            // No Disconnect first: Connect swaps the old session out only if the new one logs in.
             if (GUILayout.Button("Reconnect"))
-            {
-                ApConnection.Disconnect();
                 TryConnect();
-            }
         }
         else if (connected)
         {
@@ -112,7 +110,8 @@ public class ApGui : MonoBehaviour
         }
 
         // The status line still says "Connected!" from the last connect, so hide it while lost.
-        if (!string.IsNullOrEmpty(_status) && !(connected && ApConnection.ConnectionLost))
+        // A failed Reconnect's error still shows.
+        if (!string.IsNullOrEmpty(_status) && !(connected && ApConnection.ConnectionLost && _status == "Connected!"))
             GUILayout.Label(_status);
 
         GUILayout.EndVertical();

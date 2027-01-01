@@ -142,6 +142,14 @@ public static class ApConnection
             return string.Join("\n", failure.Errors);
         }
 
+        // Reconnecting: the old session is only replaced once the new one has logged in. If the
+        // attempt fails, the old one stays, so checks keep being saved for the next try. Clearing
+        // it first (as Reconnect once did) left no session at all after a failed try, and every
+        // check patch bails out on a null session (confirmed live 2027-01-01: a land expansion
+        // bought after a timed-out Reconnect was never recorded).
+        if (Session != null)
+            Disconnect();
+
         Session = session;
         ConnectionLost = false;
         _lostReason = null;
