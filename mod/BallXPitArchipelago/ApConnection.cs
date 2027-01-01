@@ -4,6 +4,7 @@ using Archipelago.MultiClient.Net;
 using Archipelago.MultiClient.Net.BounceFeatures.DeathLink;
 using Archipelago.MultiClient.Net.Enums;
 using Archipelago.MultiClient.Net.Models;
+using Archipelago.MultiClient.Net.Packets;
 using MelonLoader;
 
 namespace BallXPitArchipelago;
@@ -35,11 +36,60 @@ public static class ApConnection
     /// <summary>Connected and the connection is still alive, so a check sent now can arrive.</summary>
     public static bool IsLive => Session != null && !ConnectionLost && _lostReason == null && Session.Socket.Connected;
 
+    // Heartbeat. A connection that dies without closing (Wi-Fi off, host PC asleep) never raises
+    // SocketClosed or ErrorReceived, and Socket.Connected stays true while sends quietly pile up in
+    // a buffer (confirmed live 2027-01-01, Deck Wi-Fi off: nothing changed). The only reliable
+    // signal is an answer from the server, so every HeartbeatInterval we ask it for a data storage
+    // key nobody sets - it always answers with a Retrieved packet - and call the connection lost
+    // if nothing at all has arrived from the server within HeartbeatTimeout of an unanswered ask.
+    // (Not a Bounce to our own slot: BouncePacket.Data is typed with the JToken from the library's
+    // own bundled Newtonsoft.Json, which this project can't reference alongside 13.0.3.)
+    private const string HeartbeatKey = "bxp_heartbeat";
+    private static readonly TimeSpan HeartbeatInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan HeartbeatTimeout = TimeSpan.FromSeconds(20);
+    private static DateTime _lastHeartbeatSent;
+    // The first ask sent since the last packet arrived; MinValue when nothing is outstanding.
+    // Measured from an ask rather than from the last packet, so a long pause in Tick (the Deck
+    // suspended, a long load) doesn't count as silence from the server.
+    private static DateTime _oldestUnansweredAsk;
+    private static long _lastPacketTicks; // DateTime.UtcNow.Ticks of the last packet; written by the socket thread
+
+    private static void OnPacketReceived(ArchipelagoPacketBase packet) =>
+        System.Threading.Interlocked.Exchange(ref _lastPacketTicks, DateTime.UtcNow.Ticks);
+
+    private static void TickHeartbeat()
+    {
+        var now = DateTime.UtcNow;
+        var lastPacket = new DateTime(System.Threading.Interlocked.Read(ref _lastPacketTicks), DateTimeKind.Utc);
+        if (lastPacket >= _oldestUnansweredAsk)
+            _oldestUnansweredAsk = DateTime.MinValue;
+        else if (now - _oldestUnansweredAsk > HeartbeatTimeout)
+        {
+            _lostReason ??= $"no reply from the server for {HeartbeatTimeout.TotalSeconds:0} seconds";
+            return;
+        }
+
+        if (now - _lastHeartbeatSent < HeartbeatInterval)
+            return;
+        _lastHeartbeatSent = now;
+        if (_oldestUnansweredAsk == DateTime.MinValue)
+            _oldestUnansweredAsk = now;
+        try
+        {
+            Session.Socket.SendPacketAsync(new GetPacket { Keys = new[] { HeartbeatKey } });
+        }
+        catch (Exception e)
+        {
+            _lostReason ??= e.Message;
+        }
+    }
+
     /// <summary>Call from Mod.OnUpdate (the main thread): reports a lost connection once.</summary>
     public static void Tick(MelonLogger.Instance log)
     {
         if (Session == null || ConnectionLost)
             return;
+        TickHeartbeat();
         var reason = _lostReason;
         if (reason == null && Session.Socket.Connected)
             return;
@@ -106,8 +156,13 @@ public static class ApConnection
         {
             if (Session == session) _lostReason = message ?? e?.Message ?? "socket error";
         };
+        session.Socket.PacketReceived += OnPacketReceived;
         SlotName = config.Slot;
         var success = (LoginSuccessful)result;
+        // A fresh session has nothing outstanding; the first ask goes out on the next Tick.
+        System.Threading.Interlocked.Exchange(ref _lastPacketTicks, DateTime.UtcNow.Ticks);
+        _oldestUnansweredAsk = DateTime.MinValue;
+        _lastHeartbeatSent = DateTime.MinValue;
         SlotData = success.SlotData;
         log.Msg($"Connected to {config.Host}:{config.Port} as {config.Slot} " +
                 $"(team {success.Team}, slot {success.Slot}).");
@@ -187,6 +242,7 @@ public static class ApConnection
         SlotData = null;
 
         var closing = Session;
+        closing.Socket.PacketReceived -= OnPacketReceived;
         Session = null;
         ConnectionLost = false;
         _lostReason = null;
