@@ -131,6 +131,7 @@ Important: this expects your own legitimate copy of Ball X Pit on Steam.
     - `Archipelago.MultiClient.Net.dll` and `Newtonsoft.Json.dll` go in your game's `UserLibs` folder.
     - `THIRD-PARTY-NOTICES.txt` holds the licenses for those two libraries (both MIT). It doesn't need to go anywhere in particular.
 - Launch the game again - a connect box will appear on screen. Enter your Archipelago server's host/port, your slot name, and password (if any), then connect.
+- If the connection drops (a network outage, or the server's PC going to sleep), the box changes to **Connection lost!** within about 20 seconds and a Reconnect button appears. Keep playing if you like: checks you make meanwhile are saved and sent as soon as you reconnect. Each Reconnect attempt can freeze the game for a few seconds while it waits, so try again once your network is back.
 - To uninstall, delete `BallXPitArchipelago.dll` from `Mods` (and the two dependency DLLs from `UserLibs`, if nothing else in your mod setup needs them).
 - **Updating to a new version**: only replace the DLLs above - don't delete or wipe the whole `Mods`/`UserLibs` folders. Your connection settings and per-seed progress (which blueprint chain positions you've already found) live in `UserData/BallXPitArchipelago.*` instead, specifically so a routine DLL update can't accidentally wipe them.
 
@@ -179,4 +180,4 @@ To package the apworld yourself instead of using a release build: zip the conten
 
 ## Project status
 
-MVP complete: Characters, Blueprints, Levels, Elevator Upgrades, and Land Expansion are all randomized, the Ballbylon Rise DLC is supported (optional), (against vanilla's real per-biome blueprint composition, not a shuffled one), DeathLink is supported, received items pop an on-screen notification, and goal completion is reported to the server automatically. See `shared/game_data.json` for the generated list of characters/buildings/levels the integration is built around.
+MVP complete: Characters, Blueprints, Levels, Elevator Upgrades, and Land Expansion are all randomized (against vanilla's real per-biome blueprint composition, not a shuffled one), the Ballbylon Rise DLC is supported (optional), DeathLink is supported, received items pop an on-screen notification, and goal completion is reported to the server automatically. See `shared/game_data.json` for the generated list of characters/buildings/levels the integration is built around.
